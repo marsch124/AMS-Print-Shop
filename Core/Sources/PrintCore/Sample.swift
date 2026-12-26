@@ -19,7 +19,8 @@ public extension ShopData {
         let blue = Spool(id: "spool-blue", material: "PLA", line: "PLA Basic", colourName: "Blue", colourHex: "0056B8", level: .empty, brand: "Northwind", shop: "Print Corner", place: .shelf, now: t)
         let things = [
             Thing(id: "thing-1", name: "Phone stand, folding", forWhom: "Kim", source: .builds, link: "example.com/stand", order: 1, now: t),
-            Thing(id: "thing-2", name: "Drawer bin for batteries", forWhom: "Workshop", source: .fusion, fileName: "Battery bin 2x1.3mf", order: 2, now: t),
+            Thing(id: "thing-2", name: "Drawer bin for batteries", forWhom: "Workshop", source: .fusion, fileName: "Battery bin 2x1.3mf", order: 2,
+                  printSeconds: 4380, startedAt: t.addingTimeInterval(-1800), now: t),
             Thing(id: "thing-3", name: "Cable clips, set of seven", forWhom: "Desk", source: .download, link: "example.com/clips", order: 3, now: t),
             Thing(id: "thing-4", name: "A hook for the garden hose", forWhom: "", source: .idea, order: 4, now: t),
         ]

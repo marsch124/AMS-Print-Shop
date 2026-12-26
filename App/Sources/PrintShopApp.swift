@@ -6,11 +6,12 @@ struct PrintShopApp: App {
     @StateObject private var store = Store()
     @StateObject private var nav = Nav()
     @StateObject private var intake = Intake()
+    @StateObject private var reminders = Reminders()
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(store).environmentObject(nav).environmentObject(intake)
+                .environmentObject(store).environmentObject(nav).environmentObject(intake).environmentObject(reminders)
                 .modifier(TestLook())
                 #if os(macOS)
                 // A file opened with the app goes to the window that is there, never to a second one.
@@ -95,6 +96,7 @@ struct RootView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var nav: Nav
     @EnvironmentObject private var intake: Intake
+    @EnvironmentObject private var reminders: Reminders
     @Environment(\.scenePhase) private var phase
     @State private var opened = false
 
@@ -118,8 +120,10 @@ struct RootView: View {
         .notSavedAlert(onSheet: false)
         .modifier(IntakeViews())
         .onAppear { store.firstScreenShown(); openForPictures() }
+        // The print-done notices on this device follow the waiting list, whichever device started the print.
+        .onReceive(store.$data.map(\.liveThings).removeDuplicates()) { reminders.follow($0, listRead: store.hasReadSharedFile) }
         .onChange(of: phase) { _, new in
-            if new == .active { store.cameToFront() }
+            if new == .active { store.cameToFront(); reminders.follow(store.data.liveThings, listRead: store.hasReadSharedFile) }
             else {
                 store.flush()
                 if new == .background { store.wentToBack() }

@@ -41,6 +41,64 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(d.people, ["Kim", "Desk"])
     }
 
+    func testAPrintIsFoundByItsWordsItsSpoolItsPersonAndWhatWentWrong() {
+        let d = ShopData(spools: [Spool(id: "s1", material: "PETG", colourName: "Orange", now: t0)], prints: [
+            PrintRecord(id: "a", name: "Hose hook", day: "2026-07-01", forWhom: "Kim", spoolID: "s1", spoolText: "PETG Orange", now: t0),
+            PrintRecord(id: "b", name: "Café sign", day: "2026-07-02", forWhom: "Desk", spoolText: "PLA Yellow", wrongFirst: "Warped at the corners", now: t0),
+            PrintRecord(id: "c", name: "Clip", day: "2026-07-03", spoolText: "PLA Yellow", worked: false, now: t0),
+        ])
+        func ids(_ s: PrintSearch) -> [String] { d.prints(matching: s).map(\.id) }
+        XCTAssertEqual(ids(PrintSearch()), ["c", "b", "a"], "nothing asked: everything, newest first")
+        XCTAssertEqual(ids(PrintSearch(text: "hook")), ["a"])
+        XCTAssertEqual(ids(PrintSearch(text: "  CAFE  ")), ["b"], "capitals and accents do not matter")
+        XCTAssertEqual(ids(PrintSearch(text: "pla yellow")), ["c", "b"], "the material")
+        XCTAssertEqual(ids(PrintSearch(text: "yellow warped")), ["b"], "every word must be found")
+        XCTAssertEqual(ids(PrintSearch(text: "kim")), ["a"])
+        XCTAssertEqual(ids(PrintSearch(spool: "PETG Orange")), ["a"])
+        XCTAssertEqual(ids(PrintSearch(whom: "Desk")), ["b"])
+        XCTAssertEqual(ids(PrintSearch(wentWrong: true)), ["c", "b"])
+        XCTAssertEqual(ids(PrintSearch(text: "clip", spool: "PETG Orange")), [])
+        XCTAssertEqual(d.printSpools, ["PETG Orange", "PLA Yellow"]); XCTAssertEqual(d.printPeople, ["Desk", "Kim"])
+        XCTAssertFalse(PrintSearch(text: "   ").isOn)
+    }
+
+    func testAStartedThingKnowsWhenItShouldBeFinished() throws {
+        var t = Thing(id: "a", name: "A", printSeconds: 3600, now: t0)
+        XCTAssertNil(t.doneAt); XCTAssertFalse(t.isPrinting)
+        t.startedAt = t0
+        XCTAssertEqual(t.doneAt, t0.addingTimeInterval(3600)); XCTAssertTrue(t.isPrinting)
+        let back = try JSONDecoder.app.decode(Thing.self, from: JSONEncoder.app.encode(t))
+        XCTAssertEqual(back.startedAt, t0); XCTAssertEqual(back.printSeconds, 3600)
+        t.printSeconds = nil
+        XCTAssertNil(t.doneAt, "no time known: no moment")
+        let old = try JSONDecoder.app.decode(Thing.self, from: Data(#"{"id":"x","name":"Old"}"#.utf8))
+        XCTAssertNil(old.startedAt); XCTAssertNil(old.printSeconds)
+    }
+
+    func testAPrintFileFromSnugGridFitComesOntoTheWaitingListOnce() throws {
+        let raw = Data(#"{"kind":"snug-print-file","name":"Battery bin","count":2,"fileName":"2x Battery bin (1x2, gap 0.5).3mf","seconds":3900,"grams":38,"at":"2026-07-01T10:00:00.000Z"}"#.utf8)
+        let now = t0
+        let n = try XCTUnwrap(FromSnug.read(raw, key: "20260701-100000-ab12", now: now))
+        XCTAssertEqual(n.count, 2); XCTAssertEqual(n.seconds, 3900)
+        let d = ShopData(things: [Thing(id: "a", name: "A", order: 4, now: t0)])
+        let (one, added) = d.takingIn([n])
+        XCTAssertEqual(added.count, 1)
+        let t = try XCTUnwrap(one.liveThings.last)
+        XCTAssertEqual(t.name, "2x Battery bin"); XCTAssertEqual(t.sourceValue, .fusion); XCTAssertEqual(t.order, 5)
+        XCTAssertEqual(t.printSeconds, 3900); XCTAssertEqual(t.note, "From Snug GridFit. About 38 g in all.")
+        XCTAssertEqual(t.id, "thing-snug-20260701-100000-ab12")
+        XCTAssertTrue(one.takingIn([n]).added.isEmpty, "the same small file twice is once")
+        var other = n; other.key = "another"
+        XCTAssertTrue(one.takingIn([other]).added.isEmpty, "the same thing is already waiting")
+        var removed = one
+        removed.things[removed.things.count - 1].meta.deletedAt = now
+        XCTAssertTrue(removed.takingIn([n]).added.isEmpty, "removed in the app stays removed")
+        XCTAssertEqual(removed.takingIn([other]).added.count, 1, "a new print file of it waits again")
+        XCTAssertNil(FromSnug.read(Data(#"{"spools":[]}"#.utf8), key: "x"))
+        XCTAssertNil(FromSnug.read(Data(#"{"kind":"snug-print-file","name":"  "}"#.utf8), key: "x"))
+        XCTAssertNil(FromSnug.read(Data("nope".utf8), key: "x"))
+    }
+
     func testWordsForFigures() {
         XCTAssertEqual(Words.time(seconds: 5400), "1 h 30 min"); XCTAssertEqual(Words.time(seconds: 2700), "45 min")
         XCTAssertEqual(Words.time(seconds: 7200), "2 h"); XCTAssertEqual(Words.time(seconds: 20), "0 min")

@@ -48,6 +48,8 @@ struct HomeScreen: View {
         .onAppear {
             guard store.isTestRun else { return }
             if PictureArgs.sheet == "thing" { addingThing = true }
+            if PictureArgs.sheet == "printing" { editingThing = store.data.liveThings.first { $0.isPrinting } }
+            if PictureArgs.sheet == "waitingthing" { editingThing = store.data.liveThings.first { !$0.isPrinting } }
             if PictureArgs.sheet == "spool" { editingSpool = store.data.liveSpools.first }
         }
     }
@@ -195,6 +197,7 @@ struct ThingRow: View {
                     if !thing.fileName.isEmpty { Image(systemName: "doc.fill").font(.footnote).foregroundStyle(Theme.ink(Theme.worked, scheme)).accessibilityLabel("has a file") }
                 }
                 .lineLimit(1)
+                if thing.isPrinting { PrintingLine(thing: thing) }
             }
             Spacer(minLength: 4)
             if handle { Image(systemName: "line.3.horizontal").font(.body.weight(.semibold)).foregroundStyle(Theme.ink(Theme.waiting, scheme)).accessibilityHidden(true) }

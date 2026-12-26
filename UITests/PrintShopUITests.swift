@@ -62,6 +62,37 @@ final class PrintShopUITests: XCTestCase {
         XCTAssertTrue(app.alerts["On the waiting list"].waitForExistence(timeout: 5))
     }
 
+    /// 0.2: a print is found by a word and by "Went wrong"; a waiting thing is started and the list says it is printing.
+    func testAPrintIsFoundAndAThingIsStarted() {
+        var app = launch(["-demo", "-open", "printed"])
+        XCTAssertTrue(el(app, "printed-search").waitForExistence(timeout: 20))
+        XCTAssertFalse(el(app, "printed-found").exists, "nothing asked: no count")
+        el(app, "printed-search").tap()
+        el(app, "printed-search").typeText("hook")
+        XCTAssertTrue(el(app, "printed-found").waitForExistence(timeout: 5))
+        XCTAssertEqual(el(app, "printed-found").label, "1 of 5 prints")
+        XCTAssertTrue(el(app, "printed-Wall hook for coats").exists)
+        XCTAssertFalse(el(app, "printed-Cable clip").exists)
+        el(app, "printed-show-all").tap()
+        XCTAssertTrue(el(app, "printed-Cable clip").waitForExistence(timeout: 5))
+        el(app, "printed-pick-wrong").tap()
+        XCTAssertEqual(el(app, "printed-found").label, "2 of 5 prints")
+        XCTAssertTrue(el(app, "printed-Tablet stand").exists)
+        app.terminate()
+
+        app = launch(["-demo", "-sheet", "waitingthing"])
+        XCTAssertTrue(el(app, "thing-start").waitForExistence(timeout: 20))
+        XCTAssertTrue(el(app, "thing-hours").exists)
+        el(app, "thing-start").tap()
+        // The page closes by itself (a test run is never asked about notices) and the list says it is printing.
+        XCTAssertTrue(el(app, "printing-Phone stand, folding").waitForExistence(timeout: 8))
+        XCTAssertTrue(el(app, "printing-Phone stand, folding").label.hasPrefix("Printing · done about"))
+        el(app, "home-thing-Phone stand, folding").tap()
+        XCTAssertTrue(el(app, "thing-stop").waitForExistence(timeout: 5))
+        el(app, "thing-stop").tap()
+        XCTAssertTrue(el(app, "thing-start").waitForExistence(timeout: 5))
+    }
+
     /// A newer version of the app has the data: nothing is saved, the page stays open and says so.
     func testASaveThatIsRefusedSaysSo() {
         let app = launch(["-demo", "-needsUpdate", "-sheet", "spool"])

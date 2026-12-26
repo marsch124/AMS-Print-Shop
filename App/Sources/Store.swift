@@ -43,6 +43,8 @@ struct Place: Equatable {
     var bringInURL: URL { home.appendingPathComponent(BringIn.fileName) }
     /// Photos of results and the print files' small pictures: one file each, written once.
     var photosURL: URL { home.appendingPathComponent("Photos") }
+    /// Small files from AMS Snug GridFit: one per print file it made.
+    var snugURL: URL { home.appendingPathComponent(FromSnug.folder) }
     var inCloud: Bool { home.path.contains("Mobile Documents") }
 }
 
@@ -317,6 +319,7 @@ final class Store: ObservableObject {
             }
         }
         takeIn(r.bringIn)
+        takeIn(snug: r.snug)
         if safetyCopies != r.copies { safetyCopies = r.copies }
         if cloudState != r.cloudState { cloudState = r.cloudState }
         if !firstLookDone {
@@ -373,6 +376,26 @@ final class Store: ObservableObject {
             let line = "A file to bring in was made for a newer version of the app. Update the app; the file stays where it is."
             if bringInProblem != line { bringInProblem = line }
         }
+    }
+
+    /// Small files from AMS Snug GridFit were found: each becomes a thing at the end of the waiting list (once —
+    /// see `ShopData.takingIn`), kept on this device first, and only then the small files are removed.
+    private func takeIn(snug notes: [FromSnug.Note]) {
+        guard !notes.isEmpty, !needsUpdate, sharedLoaded else { return }
+        let (merged, added) = data.takingIn(notes)
+        if !added.isEmpty {
+            data = merged
+            let line = added.count == 1 ? "\"\(added[0].name)\" came onto the waiting list from Snug GridFit."
+                                        : "\(added.count) things came onto the waiting list from Snug GridFit."
+            broughtInNote = line
+            defaults.set(line, forKey: Store.broughtInKey)
+            scheduleSave()
+        }
+        // The small files go only once the things are safe on this device; else they are found again at the next look.
+        guard writeLocal() || isTestRun else { return }
+        let disk = self.disk
+        let keys = notes.map(\.key)
+        io.async { disk.snugDone(keys) }
     }
 
     func closeBroughtInNote() {
@@ -694,6 +717,23 @@ final class Store: ObservableObject {
         ThingFiles.forget(id)
         return true
     }
+    /// "I started the print": the thing keeps how long it takes and the moment it started. The reminder follows the list.
+    @discardableResult
+    func startPrint(_ id: String, seconds: Int, now: Date = .stamp) -> Bool {
+        guard !refusesChanges(), var t = data.thing(id) else { return false }
+        t.printSeconds = seconds; t.startedAt = now
+        save(t, in: \.things); flushSoon()
+        return true
+    }
+    /// The print was stopped, or the reminder is not wanted: the thing only waits again. Its time is kept.
+    @discardableResult
+    func stopPrint(_ id: String) -> Bool {
+        guard !refusesChanges(), var t = data.thing(id) else { return false }
+        guard t.startedAt != nil else { return true }
+        t.startedAt = nil
+        save(t, in: \.things); flushSoon()
+        return true
+    }
     /// The waiting list after a drag.
     @discardableResult
     func reorderThings(_ ids: [String]) -> Bool {
@@ -865,6 +905,8 @@ final class Disk: @unchecked Sendable {
         var times: [(String, TimeInterval)]
         /// A "Bring in" file found in the shared folder.
         var bringIn: BringInFound?
+        /// Small files from AMS Snug GridFit, read.
+        var snug: [FromSnug.Note] = []
     }
 
     /// A "Bring in" file: read, not a file of this kind (already renamed), or made for a newer version.
@@ -950,7 +992,7 @@ final class Disk: @unchecked Sendable {
         times.append(("reading the file", Date().timeIntervalSince(t)))
         let conflicts = conflictCopies(p)
         let look = Look(place: p, found: found, offline: offline, conflicts: conflicts, copies: Copies.list(p.copiesURL),
-                        cloudState: cloudState(p), listKnown: watcher?.cloudListIsKnown == true, times: times, bringIn: readBringIn(p))
+                        cloudState: cloudState(p), listKnown: watcher?.cloudListIsKnown == true, times: times, bringIn: readBringIn(p), snug: readSnug(p))
         times = []
         return look
     }
@@ -985,6 +1027,51 @@ final class Disk: @unchecked Sendable {
             try? fm.moveItem(at: url, to: p.home.appendingPathComponent("Could not be brought in " + StoreFiles.stamp() + ".json"))
             return .notReadable
         }
+    }
+
+    private var lastSnugAsk = Date.distantPast
+
+    /// Reads the small files AMS Snug GridFit left (at most 50 a look). One that is not on this device yet is asked
+    /// of iCloud and read at a later look; one that is not such a file is renamed and kept.
+    private func readSnug(_ p: Place) -> [FromSnug.Note] {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: p.snugURL.path) else { return [] }
+        var out: [FromSnug.Note] = []
+        var asked = false
+        for name in names.sorted() where out.count < 50 {
+            let url = p.snugURL.appendingPathComponent(name)
+            if name.hasPrefix("."), name.hasSuffix(".json.icloud") {
+                // iCloud's stand-in for a file that is not here yet.
+                if p.inCloud, Date().timeIntervalSince(lastSnugAsk) > 10 {
+                    asked = true
+                    try? fm.startDownloadingUbiquitousItem(at: p.snugURL.appendingPathComponent(String(name.dropFirst().dropLast(7))))
+                }
+                continue
+            }
+            guard name.hasSuffix(".json"), !name.hasPrefix(".") else { continue }
+            if p.inCloud, let status = (try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?.ubiquitousItemDownloadingStatus, status != .current {
+                if Date().timeIntervalSince(lastSnugAsk) > 10 { asked = true; try? fm.startDownloadingUbiquitousItem(at: url) }
+                continue
+            }
+            let size = ((try? fm.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
+            guard size > 0, size < 100_000, let raw = try? Data(contentsOf: url) else {
+                // Empty for a moment: still being written. Empty or unreadable for a minute, or far too big: set aside.
+                let age = ((try? fm.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date).map { Date().timeIntervalSince($0) } ?? 0
+                if size >= 100_000 || age > 60 { try? fm.moveItem(at: url, to: p.snugURL.appendingPathComponent(name + ".not read")) }
+                continue
+            }
+            if let note = FromSnug.read(raw, key: String(name.dropLast(5))) { out.append(note) }
+            else { try? fm.moveItem(at: url, to: p.snugURL.appendingPathComponent(name + ".not read")) }
+        }
+        if asked { lastSnugAsk = Date() }
+        return out
+    }
+
+    /// The store has the things and kept them on this device: the small files are removed (their words are in the
+    /// app's own file now).
+    func snugDone(_ keys: [String]) {
+        let p = resolve()
+        for k in keys { try? FileManager.default.removeItem(at: p.snugURL.appendingPathComponent(k + ".json")) }
     }
 
     /// The store has merged the file and kept it on this device: now it is renamed, so it is brought in only once.
@@ -1275,7 +1362,9 @@ final class FileWatcher: NSObject, NSFilePresenter, @unchecked Sendable {
             if self.query == nil {
                 let q = NSMetadataQuery()
                 q.searchScopes = [NSMetadataQueryUbiquitousDataScope, NSMetadataQueryUbiquitousDocumentsScope]
-                q.predicate = NSPredicate(format: "%K == %@ OR %K == %@", NSMetadataItemFSNameKey, name, NSMetadataItemFSNameKey, BringIn.fileName)
+                // The shared file, a "Bring in" file, and Snug GridFit's small files ("snug-….json"): a change of any is a reason to look.
+                q.predicate = NSPredicate(format: "%K == %@ OR %K == %@ OR %K BEGINSWITH %@", NSMetadataItemFSNameKey, name, NSMetadataItemFSNameKey, BringIn.fileName,
+                                          NSMetadataItemFSNameKey, "snug-")
                 NotificationCenter.default.addObserver(self, selector: #selector(self.queryUpdated(_:)), name: .NSMetadataQueryDidUpdate, object: q)
                 NotificationCenter.default.addObserver(self, selector: #selector(self.queryUpdated(_:)), name: .NSMetadataQueryDidFinishGathering, object: q)
                 self.query = q

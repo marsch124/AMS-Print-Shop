@@ -25,21 +25,21 @@ The owner prints on a Bambu Lab X1 Carbon (0.4 nozzle, spool box with four place
 |---|---|---|
 | First page | — | Three cards: Waiting (first 3; 9 on a wide window), Spools (all, as discs), Printed (first 3; 6 on a wide window). From 900 points of width the three cards stand side by side. Gear = Settings. Lines about iCloud and saving on top when there is something to say. |
 | Waiting | orange | "Add a thing", then every thing. Hold a row and drag it to change the order (the three lines on each row are the sign for it; a line on top says so). |
-| A thing (page with Cancel and Save) | orange | Name · For whom (names typed before are buttons) · Where it comes from (Fusion, Download, 3D Builds, Idea) · Link (with "Open the link") · File (Mac: "Pick the file", "Show in Finder") · Note · "I printed it — add its file" · "Remove from the list". |
+| A thing (page with Cancel and Save) | orange | Name · For whom (names typed before are buttons) · Where it comes from (Fusion, Download, 3D Builds, Idea) · Link (with "Open the link") · File (Mac: "Pick the file", "Show in Finder") · Note · "I printed it — add its file" · "Remove from the list". Since 0.2 the card **Printing now** stands first (not on a new thing): "It takes" (hours 0–72, minutes in steps of five) and "I started the print — remind me"; while printing it shows "Printing · done about 14:35", and "Not printing any more — stop the reminder". |
 | Spools | violet | "Add a spool", then one card per spool: disc in the filament's colour, material and colour, brand · kind · place, the four bars, and four buttons Full / Half / Low / Empty (one tap saves). Tapping the top of a card opens the spool. |
 | A spool (Cancel and Save) | violet | Material (seven buttons and a field) · Kind · Colour (twelve discs and a name) · How full · Where it is (Box 1–4, Shelf) · Brand · Shop · Note · "Remove the spool". |
-| Printed | green | "Add a print from its file", a line on which Bambu Studio file holds what, then a grid of prints: picture, name, day · grams. A print that did not work has a gold cross on its picture. |
+| Printed | green | "Add a print from its file", a line on which Bambu Studio file holds what, the finder (0.2: a search field and the quick picks Spool, For whom, Went wrong; while something is asked a line "2 of 8 prints" and "Show all"), then a grid of prints: picture, name, day · grams. A print that did not work has a gold cross on its picture. |
 | A print | green | Picture · name · for whom, day, "It worked" / "Did not work" · **What worked** (blue): Spool, Layer, Supports, Side down, Profile, Time, Used · **What went wrong first** (gold) · File and link · "Print it again" · "Remove the print" · "Change" in the bar. |
 | New print / Change the print (Cancel and Save) | green | What the file gave (and which plate, when it has several) · photo (Take a photo on iPhone and iPad, From Photos, Remove) · Name, Printed on, For whom · It worked / Did not work · Spool (a menu; nothing is picked for him — spools of the file's material come first) · Layer · Supports (None, Normal, Tree; tap again for "not noted") · Side down · Profile · Time · Used · What went wrong first (Enter makes a new line) · Link. |
 | Settings | plum gear | iCloud line and "Sync now" · Safety copies · How it works · What's new · version. |
-| How it works | — | Six short parts and "Signs in this app" (16 signs). Words only; pictures of the real screens follow (paused for all apps until 31 Dec 2026). |
+| How it works | — | Nine short parts and "Signs in this app" (21 signs). Words only; pictures of the real screens follow (paused for all apps until 31 Dec 2026). |
 
 ## 4. Data
 
-One file, `shop.json`, in the Documents folder of the app's iCloud container (`iCloud.com.schabbauer.AMSPrintShop`), format 1:
+One file, `shop.json`, in the Documents folder of the app's iCloud container (`iCloud.com.schabbauer.AMSPrintShop`), format 2 (0.2; 0.1 wrote format 1):
 
 - `spools[]`: id, meta, material, line, colourName, colourHex, level (`full|half|low|empty`), brand, shop, place (`box1…box4|shelf`), note.
-- `things[]`: id, meta, name, forWhom, source (`fusion|download|builds|idea`), link, fileName, note, order.
+- `things[]`: id, meta, name, forWhom, source (`fusion|download|builds|idea`), link, fileName, note, order, and since 0.2 `printSeconds` (how long the print takes, when known) and `startedAt` (the moment the print was started; absent while it only waits).
 - `prints[]`: id, meta, name, day (`yyyy-MM-dd`), forWhom, spoolID, spoolText, layerHeight, supports (`none|normal|tree`, absent = not noted), sideDown, profile, seconds, grams, worked, wrongFirst, link, fileName, photo, filePicture.
 - `meta`: createdAt, modifiedAt, deletedAt (a removed record stays as a tombstone, so the removal reaches every device).
 
@@ -91,11 +91,46 @@ Nothing at the start or in everyday use touches iCloud on the screen's thread. T
 
 A file named `Bring in.json` in the app's iCloud folder, in the shape of `shop.json`, is merged in once and renamed `Brought in <day>.json`. Every record keeps the id and time the file gives it: twice is once, and later changes in the app stay. The first page then shows what came in until "Close" is pressed.
 
+## 8a. Print-done reminder (0.2)
+
+- "I started the print" saves the page first, then keeps `printSeconds` (hours × 3600 + minutes × 60, never 0) and `startedAt` (now) on the thing. The print should be finished at `startedAt + printSeconds`.
+- The first time, the system asks whether Print Shop may send notices. Allowed: the page closes and the row shows an orange timer with "Printing · done about 14:35" (with "tomorrow" or the day when it is not today). Not allowed: the page stays open and says that notices are off on this device; the time still shows.
+- After that moment the row reads "Should be finished since 14:35" until the print is saved ("I printed it"), stopped, or the thing is removed.
+- "Not printing any more — stop the reminder" clears `startedAt`; `printSeconds` stays as the pick for the next try.
+- The notices are local to each device and follow the list (`Reminders.follow`): each time the list changes or the app comes to the front, this device's waiting notices are made equal to the things that are printing with a moment still ahead. So a print started on the Mac is also reminded on the iPhone, once the app has been open there since and notices are allowed there. A stopped, saved or removed print loses its notice the same way.
+- A notice reads "<name> should be finished" / "Take a photo and note how it went." It also shows while the app is in front.
+- A time that came with the thing (from Snug GridFit) is picked already, rounded up to five minutes.
+- A test run never asks for permission and never sets a notice.
+
+## 8b. Finding a print (0.2)
+
+- Words typed: every word must be found in the print's name, its spool's words (material, colour, the spool's kind), for whom, what went wrong first, side down, profile or file name. Capitals and accents do not matter. A print that did not work also answers to "did not work".
+- Quick picks: Spool (the spools prints were made with, by their words), For whom (the people prints were made for), Went wrong (did not work, or says what went wrong first). They combine with the words. A pick that is on is full colour, like every choice in the app.
+- While something is asked: "n of m prints", or "No print matches." in grey, and "Show all" clears everything.
+- The search is not kept: leaving the page starts fresh.
+
+## 8c. From Snug GridFit (0.2; AMS Snug GridFit 0.19)
+
+- The add-in writes one small file per saved print file into `From Snug GridFit/` in the app's iCloud folder: `snug-<day>-<time>-<6 hex>.json` with `kind` "snug-print-file", `name`, `count`, `fileName`, `at`, and for a bin `seconds` and `grams` (rough, for all pieces).
+- At every look at the shared folder (start, coming to the front, a change iCloud reports) the app reads up to 50 such files, once the shared file has been read. One that is not on this device yet is asked of iCloud and read later. A file that is not such a note, or is 100 KB or more, is renamed `….not read` and kept.
+- Each note becomes a thing at the end of the waiting list: source Fusion, the file's name, "2x " in front of the name when the count is above 1, the note "From Snug GridFit. About 38 g.", and `printSeconds` when given. Its id comes from the small file's name.
+- Not added: when a thing with that id exists already, removed or not (another device took the same file in; a thing removed in the app stays removed), or when a thing with the same name and the same file name is still waiting.
+- The things are kept on this device first; then the small files are removed. A card on the first page says what came in until "Close".
+- A device still on 0.1 leaves the small files alone.
+
 ## 9. Signs in this app
+
+New in 0.2: orange timer = the thing is printing now · orange bell = the print-done reminder · bell with a line = stop the reminder · green magnifier = search the prints · full-colour button = this choice is on, a pale one is off.
 
 Orange tray = waiting · violet spool = spools · green seal = printed · green tick = the print worked · gold cross = it did not · blue sliders = the settings · gold bubble = what went wrong first · pink person = for whom · four small bars = how full (four Full, two Half, none Empty) · one gold bar = Low · three lines = hold and drag · chain = web link · page = file · cloud with arrow = photo not on this device yet · grey-blue cloud = iCloud and saving · red triangle = something could not be saved or read. Red is used for nothing else. No teal.
 
-## 10. Known limits (0.1)
+## 10. Known limits (0.1, and 0.2 where said)
+
+- 0.2: the reminder goes by the time picked, not by the printer; a paused or failed print is not noticed. Nothing reads the printer.
+- 0.2: a device reminds only after the app has been open there since the print was started on another device, and only if notices were allowed there (the printing card offers "Allow notices on this device"). A print stopped or saved on one device can still ring on another whose app has not been open since.
+- 0.2: Save on a thing's page never changes whether it is printing; the page follows a start or stop made on another device.
+- 0.2: once 0.2 has saved, a device still on 0.1 shows "A newer version of the app saved your data" and changes nothing until it is updated.
+- 0.2: Snug GridFit's notes are read when the app looks at its folder; with the app closed everywhere they wait.
 
 - A print needs a file; there is no "add by hand".
 - Only Bambu Studio's `.3mf` is read (no plain `.gcode`, no other slicer's files).
@@ -109,6 +144,7 @@ Orange tray = waiting · violet spool = spools · green seal = printed · green 
 
 ## 11. Tests
 
+- 0.2: three more rule tests (finding a print; a started thing knows when it should be finished; a Snug GridFit note comes onto the waiting list once) and one more screen test (a print is found, a thing is started and stopped). New launch arguments: `-sheet printing|waitingthing`.
 - `swift test --package-path Core`: 22 rule tests (merging, safety, bring-in, levels, order, words, links, colours, print files incl. damaged ones); two more run only when a real file is given by `PRINT_FILE=` or `BRING_IN=`.
 - `UITests/`: a first start (a thing, a spool, how full), a print saved and shown, a refused save.
 - Launch arguments for pictures and tests: `-demo` (invented sample), `-uiTesting` (empty), `-empty`, `-needsUpdate`, `-saveProblem`, `-broughtIn`, `-open waiting|spools|printed|print|failed|settings|guide|whatsnew|copies`, `-sheet thing|spool|newprint`, `-look dark|light`. On the Mac write them joined (`-open:print`).

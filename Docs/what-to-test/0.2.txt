@@ -1,0 +1,13 @@
+AMS Print Shop 0.2 — three new things: a reminder when a print is done, search on Printed, and print files from Snug GridFit.
+
+Try this on the iPhone or iPad:
+1. Waiting: tap a thing. On top is "Printing now". Pick how long it takes (try 0 h 5 min) and tap "I started the print — remind me". Say yes when the iPhone asks about notices.
+2. The row now says "Printing · done about …". After the time a notice comes: "… should be finished".
+3. Tap the thing again: "Not printing any more — stop the reminder" ends it.
+4. Printed: type a word in the search field (a name, PLA, a person, a problem). Try the picks Spool, For whom and Went wrong. "Show all" brings everything back.
+
+Good to know:
+- Update all your devices: after 0.2 has saved, a device still on 0.1 only shows your data and changes nothing.
+- A print started on the Mac is reminded on the iPhone too, once Print Shop has been open on the iPhone since.
+- Print files from Snug GridFit arrive from the Mac (see the Mac's notes). They show here as new things marked Fusion.
+- The reminder goes by the time you pick, not by the printer.

@@ -1,0 +1,12 @@
+AMS Print Shop 0.2 on the Mac — three new things: a reminder when a print is done, search on Printed, and print files from Snug GridFit.
+
+Try this:
+1. Waiting: click a thing. On top is "Printing now". Pick how long it takes and click "I started the print — remind me". Say yes when the Mac asks about notices.
+2. The row says "Printing · done about …"; a notice comes at that time.
+3. Printed: type a word in the search field, or use the picks Spool, For whom and Went wrong.
+4. From Snug GridFit (needs Fusion, so at home): in Snug GridFit press "Print file" on a bin. Its message should end "AMS Print Shop is told: it puts it on its waiting list when it is next open." Bring Print Shop to the front: the bin is at the end of Waiting, marked Fusion, and a card on the first page says so.
+
+Good to know:
+- The first time, the Mac may ask whether Fusion may use files in iCloud Drive. Say yes.
+- I could not try step 4 inside Fusion itself. Please tell me whether the bin arrives.
+- Update all your devices: after 0.2 has saved, a device still on 0.1 only shows your data and changes nothing.

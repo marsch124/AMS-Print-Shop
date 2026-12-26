@@ -161,13 +161,18 @@ public struct Thing: Record, Sendable {
     public var note: String
     /// His own order: smaller is further up.
     public var order: Double
+    /// How long the print takes, when known (he picked it, or the program that made the file guessed it).
+    public var printSeconds: Int?
+    /// The moment he started printing it; nil while it only waits.
+    public var startedAt: Date?
 
     public init(id: String = newID("thing"), name: String, forWhom: String = "", source: Source = .idea, link: String = "", fileName: String = "",
-                note: String = "", order: Double = 0, now: Date = .stamp) {
+                note: String = "", order: Double = 0, printSeconds: Int? = nil, startedAt: Date? = nil, now: Date = .stamp) {
         self.id = id; meta = Meta(now: now); self.name = name; self.forWhom = forWhom; self.source = source.rawValue
         self.link = link; self.fileName = fileName; self.note = note; self.order = order
+        self.printSeconds = printSeconds; self.startedAt = startedAt
     }
-    enum CodingKeys: String, CodingKey { case id, meta, name, forWhom, source, link, fileName, note, order }
+    enum CodingKeys: String, CodingKey { case id, meta, name, forWhom, source, link, fileName, note, order, printSeconds, startedAt }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -179,7 +184,15 @@ public struct Thing: Record, Sendable {
         fileName = try c.get(.fileName, "")
         note = try c.get(.note, "")
         order = try c.get(.order, 0)
+        printSeconds = try c.opt(.printSeconds)
+        startedAt = try c.opt(.startedAt)
     }
+    /// The moment the print should be finished: only while it is printing and its time is known.
+    public var doneAt: Date? {
+        guard let startedAt, let printSeconds, printSeconds > 0 else { return nil }
+        return startedAt.addingTimeInterval(TimeInterval(printSeconds))
+    }
+    public var isPrinting: Bool { startedAt != nil }
     public var sourceValue: Source { Source(rawValue: source) ?? .idea }
     /// The link as an address that can be opened; nil when it is not one.
     public var linkURL: URL? { Link.url(link) }
@@ -303,7 +316,8 @@ public enum Words {
 // MARK: - Everything
 
 public struct ShopData: Codable, Equatable, Sendable {
-    public static let currentFormat = 1
+    /// 2 (0.2): a thing keeps how long its print takes and when it was started.
+    public static let currentFormat = 2
     public var format: Int
     public var spools: [Spool]
     public var things: [Thing]

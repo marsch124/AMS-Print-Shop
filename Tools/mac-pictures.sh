@@ -37,6 +37,9 @@ shot 47-failed -look:dark -open:failed
 shot 48-newprint -look:light -sheet:newprint
 shot 49-thing -look:dark -sheet:thing
 shot 50-spool -look:light -sheet:spool
+shot 53-printing -look:light -sheet:printing
+shot 54-start -look:dark -sheet:waitingthing
+shot 55-whatsnew -look:light -open:whatsnew
 shot 51-settings -look:dark -open:settings
 shot 52-guide -look:light -open:guide
 kill $CAF 2>/dev/null || true

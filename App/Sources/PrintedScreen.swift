@@ -7,16 +7,22 @@ struct PrintedScreen: View {
     @EnvironmentObject private var nav: Nav
     @EnvironmentObject private var intake: Intake
 
+    @Environment(\.colorScheme) private var scheme
+    @State private var search = PrintSearch()
+
     var body: some View {
-        let prints = store.data.livePrints
+        let all = store.data.livePrints
+        let prints = store.data.prints(matching: search)
         Page(maxWidth: 1100) {
             Button { intake.pick() } label: { Label("Add a print from its file", systemImage: "doc.badge.plus") }
                 .buttonStyle(MainButtonStyle(colour: Theme.printed)).accessibilityIdentifier("printed-add")
                 .disabled(store.needsUpdate).frame(maxWidth: 640)
             Text("In Bambu Studio: File › Save Project As gives the settings. File › Export › Export plate sliced file also gives the time and the grams.")
                 .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.leading, 4)
-            if prints.isEmpty {
+            if all.isEmpty {
                 Text("Nothing printed yet.").font(.subheadline).foregroundStyle(.secondary).padding(.leading, 4).accessibilityIdentifier("printed-empty")
+            } else {
+                finder(all: all.count, found: prints.count)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.gap, alignment: .top)], spacing: Theme.gap) {
                 ForEach(prints) { p in
@@ -31,6 +37,71 @@ struct PrintedScreen: View {
         .inlineTitle()
         .tint(Theme.printed)
         .screenID("printed-screen")
+        // A spool or a person that is no longer in any print cannot stay picked.
+        .onChange(of: store.data.printSpools) { _, now in if let s = search.spool, !now.contains(s) { search.spool = nil } }
+        .onChange(of: store.data.printPeople) { _, now in if let w = search.whom, !now.contains(w) { search.whom = nil } }
+    }
+
+    /// Finding a print again: words, and three quick picks.
+    private func finder(all: Int, found: Int) -> some View {
+        let spools = store.data.printSpools, people = store.data.printPeople
+        return Card {
+            VStack(alignment: .leading, spacing: Theme.gap) {
+                HStack(spacing: 8) {
+                    IconBadge(symbol: "magnifyingglass", colour: Theme.printed, size: 34)
+                    TextField("Name, material, person, problem", text: $search.text).textFieldStyle(.plain).autocorrectionDisabled()
+                        .accessibilityIdentifier("printed-search")
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.gap) { picks(spools: spools, people: people) }
+                    VStack(spacing: Theme.gap) { picks(spools: spools, people: people) }
+                }
+                if search.isOn {
+                    HStack(spacing: 8) {
+                        Text(found == 0 ? "No print matches." : "\(found) of \(count(all, "print"))").font(.subheadline.weight(.semibold))
+                            .foregroundStyle(found == 0 ? Color.secondary : Color.primary).accessibilityIdentifier("printed-found")
+                        Spacer(minLength: 4)
+                        Button("Show all") { search = PrintSearch(); Keyboard.endEditing() }
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink(Theme.printed, scheme)).buttonStyle(.plain)
+                            .frame(minHeight: 36).contentShape(Rectangle()).accessibilityIdentifier("printed-show-all")
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: 640, alignment: .leading)
+        .screenID("printed-finder")
+    }
+
+    @ViewBuilder private func picks(spools: [String], people: [String]) -> some View {
+        if !spools.isEmpty {
+            Menu {
+                Button("Every spool") { search.spool = nil }
+                ForEach(spools, id: \.self) { s in Button(s) { search.spool = s } }
+            } label: { pick(search.spool ?? "Spool", symbol: "circle.circle.fill", colour: Theme.spools, on: search.spool != nil) }
+                .buttonStyle(.plain).accessibilityIdentifier("printed-pick-spool")
+        }
+        if !people.isEmpty {
+            Menu {
+                Button("Everyone") { search.whom = nil }
+                ForEach(people, id: \.self) { w in Button(w) { search.whom = w } }
+            } label: { pick(search.whom ?? "For whom", symbol: "person.fill", colour: Theme.who, on: search.whom != nil) }
+                .buttonStyle(.plain).accessibilityIdentifier("printed-pick-whom")
+        }
+        Button { search.wentWrong.toggle() } label: { pick("Went wrong", symbol: "exclamationmark.bubble.fill", colour: Theme.wrong, on: search.wentWrong) }
+            .buttonStyle(.plain).accessibilityIdentifier("printed-pick-wrong").accessibilityAddTraits(search.wentWrong ? .isSelected : [])
+    }
+
+    /// One quick pick: full colour when it is on, washed when it is off — like every choice in the app.
+    private func pick(_ title: String, symbol: String, colour: Color, on: Bool) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .bold))
+            Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .padding(.horizontal, 8)
+        .foregroundStyle(on ? Color.white : Theme.ink(colour, scheme))
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(on ? colour : Theme.wash(colour, scheme), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
     }
 }
 

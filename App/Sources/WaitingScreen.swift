@@ -62,10 +62,15 @@ struct WaitingScreen: View {
 struct ThingSheet: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var intake: Intake
+    @EnvironmentObject private var reminders: Reminders
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State var thing: Thing
     var isNew: Bool
+    @State private var hours = 1
+    @State private var minutes = 0
+    @State private var timeSet = false
+    @State private var timePicked = false
     @State private var removing = false
     @State private var pickingFile = false
     @State private var pickedFile: URL?
@@ -77,6 +82,8 @@ struct ThingSheet: View {
     var body: some View {
         NavigationStack {
             Page {
+                // First on the page: starting a print is what a waiting thing is opened for most.
+                if !isNew { printingCard }
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         FieldRow(symbol: "textformat", colour: Theme.waiting, title: "Name") {
@@ -160,7 +167,23 @@ struct ThingSheet: View {
         .notSavedAlert()
         .macSheet(width: 500, height: 640)
         .interactiveDismissDisabled()
-        .onAppear { if isNew { nameFocus = true } }
+        // A start or stop made on another device while this page is open shows here too.
+        .onChange(of: store.data.thing(thing.id)?.startedAt) { _, now in
+            guard !isNew, let live = store.data.thing(thing.id) else { return }
+            thing.startedAt = now; thing.printSeconds = live.printSeconds
+        }
+        .onChange(of: hours) { _, _ in if timeSet { timePicked = true } }
+        .onChange(of: minutes) { _, _ in if timeSet { timePicked = true } }
+        .onAppear {
+            if isNew { nameFocus = true }
+            if !timeSet, let s = thing.printSeconds, s > 0 {
+                // To the next five minutes, so the reminder never comes too early.
+                let m = min(72 * 60 + 55, ((s + 299) / 300) * 5)
+                hours = m / 60; minutes = m % 60
+            }
+            // After this pass, a change of the two pickers is his own.
+            DispatchQueue.main.async { timeSet = true }
+        }
         .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result { pickedFile = url; thing.fileName = url.lastPathComponent }
         }
@@ -173,14 +196,95 @@ struct ThingSheet: View {
         }
     }
 
+    // MARK: Printing now
+
+    /// "I started the print": how long it takes is picked, and the app reminds him when it should be finished.
+    @ViewBuilder private var printingCard: some View {
+        Card(wash: Theme.waiting) {
+            VStack(alignment: .leading, spacing: Theme.gap) {
+                Label("Printing now", systemImage: "timer").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink(Theme.waiting, scheme))
+                if thing.isPrinting {
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        Text(PrintingLine.words(thing, now: context.date)).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("thing-printing-line")
+                    }
+                    switch reminders.allowed {
+                    case .yes:
+                        if let done = thing.doneAt, done > Date() {
+                            Text("A notice comes when it should be finished.").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    case .no:
+                        Text("Notices are switched off for Print Shop on this \(Device.word), so it cannot remind you here. Switch them on in the system's Settings, under Notifications.")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink(Theme.waiting, scheme)).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("thing-notices-off")
+                    case .unknown:
+                        Text("This \(Device.word) has not been allowed to send notices yet, so it will not remind you here.")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink(Theme.waiting, scheme)).fixedSize(horizontal: false, vertical: true)
+                        Button { Task { @MainActor in _ = await reminders.ask(); reminders.follow(store.data.liveThings) } } label: { Label("Allow notices on this \(Device.word)", systemImage: "bell.fill") }
+                            .buttonStyle(TintButtonStyle(colour: Theme.waiting)).accessibilityIdentifier("thing-allow-notices")
+                    }
+                    Button { stopPrinting() } label: { Label("Not printing any more — stop the reminder", systemImage: "bell.slash.fill") }
+                        .buttonStyle(TintButtonStyle(colour: Theme.waiting)).accessibilityIdentifier("thing-stop")
+                } else {
+                    FieldRow(symbol: "clock.fill", colour: Theme.waiting, title: "It takes") {
+                        Picker("Hours", selection: $hours) { ForEach(0...72, id: \.self) { Text("\($0) h").tag($0) } }
+                            .labelsHidden().pickerStyle(.menu).fixedSize().accessibilityIdentifier("thing-hours")
+                        Picker("Minutes", selection: $minutes) { ForEach(Array(stride(from: 0, through: 55, by: 5)), id: \.self) { Text("\($0) min").tag($0) } }
+                            .labelsHidden().pickerStyle(.menu).fixedSize().accessibilityIdentifier("thing-minutes")
+                    }
+                    Button { startPrinting() } label: { Label("I started the print — remind me", systemImage: "bell.fill") }
+                        .buttonStyle(MainButtonStyle(colour: Theme.waiting)).accessibilityIdentifier("thing-start")
+                        .disabled(hours == 0 && minutes == 0 || !nameOK).opacity(hours == 0 && minutes == 0 || !nameOK ? 0.5 : 1)
+                    Text("Bambu Studio shows the time after slicing. " + (reminders.allowed == .no
+                         ? "Notices are switched off for Print Shop on this \(Device.word): the list shows the time, but no notice comes here."
+                         : "A notice comes when the print should be finished.") + " Changes on this page are saved with it.")
+                        .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .screenID("thing-printing-card")
+    }
+
+    private func startPrinting() {
+        let seconds = (hours * 60 + minutes) * 60
+        // One save: the page's words and the start together.
+        guard seconds > 0, nameOK, save(starting: seconds), let now = store.data.thing(thing.id) else { return }
+        thing = now
+        Task { @MainActor in
+            // The system asks once whether notices are allowed. Allowed: the page closes and the list shows the time.
+            // Not allowed: the page stays and says so.
+            let ok = await reminders.ask()
+            reminders.follow(store.data.liveThings, listRead: store.hasReadSharedFile)
+            if ok { dismiss() }
+        }
+    }
+
+    private func stopPrinting() {
+        guard store.stopPrint(thing.id) else { return }
+        thing.startedAt = nil
+    }
+
     @discardableResult
-    private func save() -> Bool {
+    private func save(starting seconds: Int? = nil) -> Bool {
         Keyboard.endEditing()
         var out = thing
         out.name = thing.name.trimmingCharacters(in: .whitespacesAndNewlines)
         out.forWhom = thing.forWhom.trimmingCharacters(in: .whitespaces)
         out.link = thing.link.trimmingCharacters(in: .whitespaces)
         out.note = thing.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Whether it is printing is never changed by Save: another device may have started or stopped the print
+        // while this page was open.
+        if !isNew {
+            // Printed or removed on another device while this page was open: saving would bring it back.
+            guard let now = store.data.thing(out.id) else {
+                store.notSaved = "This thing is no longer on the waiting list: it was printed or removed on another device. Close this page with Cancel."
+                return false
+            }
+            out.startedAt = now.startedAt; out.printSeconds = now.printSeconds
+            // A time he picked is kept for the start, also when he only saves.
+            if timePicked, !out.isPrinting, hours * 60 + minutes > 0 { out.printSeconds = (hours * 60 + minutes) * 60 }
+        }
+        if let seconds { out.printSeconds = seconds; out.startedAt = .stamp }
         guard !out.name.isEmpty, store.saveThing(out) else { return false }
         if let pickedFile { ThingFiles.remember(pickedFile, for: out.id) }
         return true

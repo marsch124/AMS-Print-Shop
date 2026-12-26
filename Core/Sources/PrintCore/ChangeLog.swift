@@ -13,6 +13,24 @@ public struct ChangeEntry: Sendable, Equatable, Identifiable {
 
 public enum ChangeLog {
     public static let entries: [ChangeEntry] = [
+        ChangeEntry(version: "0.2", date: "26 Dec 2026", new: [
+            "Print-done reminder. Open a thing on the waiting list, pick how long the print takes (hours and minutes), and tap \"I started the print — remind me\". A notice comes when the print should be finished: take a photo and note how it went.",
+            "The first time, the iPhone, iPad or Mac asks whether Print Shop may send notices. If you say no, the page says so and the time still shows in the list.",
+            "A thing that is printing shows an orange timer and \"Printing · done about 14:35\" on the first page and on Waiting. After that time it reads \"Should be finished since 14:35\".",
+            "\"Not printing any more — stop the reminder\" takes the notice away; the thing keeps waiting, and its time is kept for the next try.",
+            "A print started on one device is reminded on your other devices too, once the app has been open there and notices are allowed there. The card offers \"Allow notices on this device\" where that has not been asked yet. A print you stop on one device can still ring on another until the app has been open there.",
+            "Search on Printed. Type a word and only the prints with that word stay: the name, the material and colour of the spool, for whom, what went wrong first, the side down, the profile or the file name. Capitals and accents do not matter; with two words, both must be found.",
+            "Three quick picks under the search field: \"Spool\" (one spool's prints), \"For whom\" (one person's prints) and \"Went wrong\" (prints that did not work or that say what went wrong first). A pick that is on is in full colour.",
+            "While you search, a line says how many prints match, for example \"2 of 8 prints\", and \"Show all\" brings every print back.",
+            "From Snug GridFit. A print file you save in AMS Snug GridFit (version 0.19) comes onto the waiting list by itself, at the end: marked Fusion, with the file's name, and for a bin with a rough print time that is already picked when you start the print.",
+            "A card on the first page says what came in from Snug GridFit, until you close it.",
+            "The same bin is not added twice while it is still waiting. A thing you removed stays removed; a new print file of it waits again.",
+            "Signs in this app has five new rows: the orange timer, the orange bell, the bell with a line (stop the reminder), the green magnifier, and the full-colour button for a choice that is on.",
+            "How it works has three new parts: Printing now, From Snug GridFit, and Finding a print.",
+        ], changed: [
+            "Your data file has a new form, because a thing now keeps its print time and when it was started. Before: a device still on 0.1 could change everything. Now: once 0.2 has saved, a device on 0.1 shows \"A newer version of the app saved your data\" and changes nothing until it is updated.",
+            "A page of a waiting thing has a new card \"Printing now\" above \"I printed it\".",
+        ], fixed: []),
         ChangeEntry(version: "0.1", date: "26 Dec 2026", new: [
             "The first version. AMS Print Shop keeps your 3D printing in one place: what is waiting, your spools, and what you have printed, on iPhone, iPad and Mac.",
             "The first page shows the three parts together. On the iPad and the Mac they stand side by side.",

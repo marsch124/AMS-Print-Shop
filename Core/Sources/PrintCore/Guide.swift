@@ -5,7 +5,7 @@ import Foundation
 // 0.1 has words and signs only; pictures of the real screens follow (they are paused for every app until 31 Dec 2026).
 
 public enum Guide {
-    public static let appVersion = "0.1"
+    public static let appVersion = "0.2"
 
     /// One mark or colour with its meaning in a few plain words.
     public struct Sign: Sendable, Equatable, Identifiable {
@@ -53,6 +53,17 @@ public enum Guide {
             "Hold a row and drag it to put the list in your own order.",
             "\"I printed it\" asks for the print file and moves the thing to Printed.",
         ]),
+        Part(id: "printing", title: "Printing now", symbol: "timer", hex: Hex.waiting, lines: [
+            "Open a waiting thing, pick how long the print takes, and tap \"I started the print\".",
+            "A notice comes when the print should be finished.",
+            "The list shows \"Printing\" and the time it should be done.",
+            "\"Not printing any more\" stops the reminder; the thing keeps waiting.",
+        ]),
+        Part(id: "snug", title: "From Snug GridFit", symbol: "cube.fill", hex: Hex.waiting, lines: [
+            "A print file saved in AMS Snug GridFit comes onto the waiting list by itself.",
+            "It is marked Fusion and carries the file's name and a rough print time.",
+            "The same bin is not added twice while it is still waiting.",
+        ]),
         Part(id: "spools", title: "Spools", symbol: "circle.circle.fill", hex: Hex.spools, lines: [
             "A spool has a material, a colour, a brand and a shop.",
             "Tap Full, Half, Low or Empty to say how much is left.",
@@ -65,6 +76,12 @@ public enum Guide {
             "A sliced file (File, Export, Export plate sliced file) also gives the time and the grams.",
             "What the file does not say, you fill in yourself.",
             "Add your photo of the result from the camera or from Photos.",
+        ]),
+        Part(id: "finding", title: "Finding a print", symbol: "magnifyingglass", hex: Hex.printed, lines: [
+            "On Printed, type a word: a name, a material, a person, or what went wrong.",
+            "\"Spool\" and \"For whom\" show only the prints of one spool or one person.",
+            "\"Went wrong\" shows the prints that failed or had a problem first.",
+            "\"Show all\" brings every print back.",
         ]),
         Part(id: "worked", title: "What worked", symbol: "slider.horizontal.3", hex: Hex.worked, lines: [
             "Every print keeps its spool, layer height, supports, side down, time and grams.",
@@ -91,6 +108,11 @@ public enum Guide {
         Sign(id: "bars", symbol: "chart.bar.fill", hex: Hex.spools, name: "Four small bars", meaning: "How full a spool is: four Full, two Half, none Empty."),
         Sign(id: "low", symbol: "minus.rectangle.fill", hex: Hex.wrong, name: "One gold bar", meaning: "The spool is Low."),
         Sign(id: "drag", symbol: "line.3.horizontal", hex: Hex.waiting, name: "Three lines", meaning: "Hold the row and drag it to another place."),
+        Sign(id: "printing", symbol: "timer", hex: Hex.waiting, name: "Orange timer", meaning: "The thing is printing now."),
+        Sign(id: "reminder", symbol: "bell.fill", hex: Hex.waiting, name: "Orange bell", meaning: "The reminder when a print should be finished."),
+        Sign(id: "noreminder", symbol: "bell.slash.fill", hex: Hex.waiting, name: "Bell with a line", meaning: "Stop the reminder."),
+        Sign(id: "search", symbol: "magnifyingglass", hex: Hex.printed, name: "Green magnifier", meaning: "Search the prints."),
+        Sign(id: "on", symbol: "rectangle.fill", hex: Hex.spools, name: "Full-colour button", meaning: "This choice is on; a pale one is off."),
         Sign(id: "link", symbol: "link", hex: Hex.worked, name: "Chain", meaning: "A web link to the model."),
         Sign(id: "file", symbol: "doc.fill", hex: Hex.worked, name: "Page", meaning: "The file of the model or the print."),
         Sign(id: "arriving", symbol: "icloud.and.arrow.down", hex: Hex.printed, name: "Cloud with arrow", meaning: "The photo is not on this device yet."),

@@ -42,7 +42,7 @@ final class StoreSafetyTests: XCTestCase {
     }
 
     func testAFileFromANewerVersionIsKnown() throws {
-        let d = try JSONDecoder.app.decode(ShopData.self, from: Data(#"{"format":2,"prints":[]}"#.utf8))
+        let d = try JSONDecoder.app.decode(ShopData.self, from: Data(#"{"format":9,"prints":[]}"#.utf8))
         XCTAssertTrue(d.isFromNewerVersion)
         XCTAssertFalse(ShopData().isFromNewerVersion)
         XCTAssertTrue(ShopData().holdsNothing)
