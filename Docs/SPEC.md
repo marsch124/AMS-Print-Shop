@@ -148,3 +148,10 @@ Orange tray = waiting · violet spool = spools · green seal = printed · green 
 - `swift test --package-path Core`: 22 rule tests (merging, safety, bring-in, levels, order, words, links, colours, print files incl. damaged ones); two more run only when a real file is given by `PRINT_FILE=` or `BRING_IN=`.
 - `UITests/`: a first start (a thing, a spool, how full), a print saved and shown, a refused save.
 - Launch arguments for pictures and tests: `-demo` (invented sample), `-uiTesting` (empty), `-empty`, `-needsUpdate`, `-saveProblem`, `-broughtIn`, `-open waiting|spools|printed|print|failed|settings|guide|whatsnew|copies`, `-sheet thing|spool|newprint`, `-look dark|light`. On the Mac write them joined (`-open:print`).
+
+## 12. Reminder made safe (0.2.1)
+
+- Taking notices away (waiting or already shown) runs on one serial background queue (`Reminders.offScreen`), never on the main thread; the next step waits for it, so the order holds.
+- A notice whose time or name changed is replaced under its own id, not removed first. Only notices no longer wanted are removed.
+- A notice the system does not take: `Reminders.problem(for:)`, kept per thing; shown under that thing's time in the lists (`row-notice-problem`) and on its page (`thing-notice-problem`) instead of "A notice comes when it should be finished."
+- `willPresent` has the completion-handler form, answered on the main thread. A tap on a notice only opens the app, as before.

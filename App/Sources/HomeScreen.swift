@@ -182,6 +182,7 @@ struct ThingRow: View {
     var thing: Thing
     /// The three lines that say "hold and drag".
     var handle: Bool
+    @EnvironmentObject private var reminders: Reminders
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         HStack(spacing: 8) {
@@ -197,7 +198,13 @@ struct ThingRow: View {
                     if !thing.fileName.isEmpty { Image(systemName: "doc.fill").font(.footnote).foregroundStyle(Theme.ink(Theme.worked, scheme)).accessibilityLabel("has a file") }
                 }
                 .lineLimit(1)
-                if thing.isPrinting { PrintingLine(thing: thing) }
+                if thing.isPrinting {
+                    PrintingLine(thing: thing)
+                    if let problem = reminders.problem(for: thing) {
+                        Text(problem).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink(Theme.waiting, scheme)).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("row-notice-problem")
+                    }
+                }
             }
             Spacer(minLength: 4)
             if handle { Image(systemName: "line.3.horizontal").font(.body.weight(.semibold)).foregroundStyle(Theme.ink(Theme.waiting, scheme)).accessibilityHidden(true) }

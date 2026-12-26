@@ -210,7 +210,10 @@ struct ThingSheet: View {
                     }
                     switch reminders.allowed {
                     case .yes:
-                        if let done = thing.doneAt, done > Date() {
+                        if let problem = reminders.problem(for: thing) {
+                            Text(problem).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink(Theme.waiting, scheme)).fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("thing-notice-problem")
+                        } else if let done = thing.doneAt, done > Date() {
                             Text("A notice comes when it should be finished.").font(.footnote).foregroundStyle(.secondary)
                         }
                     case .no:

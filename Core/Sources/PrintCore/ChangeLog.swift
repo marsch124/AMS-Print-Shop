@@ -13,6 +13,12 @@ public struct ChangeEntry: Sendable, Equatable, Identifiable {
 
 public enum ChangeLog {
     public static let entries: [ChangeEntry] = [
+        ChangeEntry(version: "0.2.1", date: "26 Dec 2026", new: [], changed: [], fixed: [
+            "Print-done reminder: a notice that came while the app was open could stop the app. Now it cannot.",
+            "Print-done reminder: the app could stand still for a moment while the device was slow to take a notice away. Now the screen never waits for that.",
+            "Print-done reminder: when a print's time or name changed, its notice was taken away and then set again, so it could get lost in between. Now it is replaced in one go.",
+            "Print-done reminder: if the device does not take a notice, that thing says so, on its page and in the list. Before: the page still promised that a notice comes.",
+        ]),
         ChangeEntry(version: "0.2", date: "26 Dec 2026", new: [
             "Print-done reminder. Open a thing on the waiting list, pick how long the print takes (hours and minutes), and tap \"I started the print — remind me\". A notice comes when the print should be finished: take a photo and note how it went.",
             "The first time, the iPhone, iPad or Mac asks whether Print Shop may send notices. If you say no, the page says so and the time still shows in the list.",

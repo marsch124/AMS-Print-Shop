@@ -1,0 +1,5 @@
+AMS Print Shop 0.2.1 (Mac): the print-done reminder made safe. Nothing else changed.
+
+1. Waiting: open a thing, pick 0 h 5 min and press "I started the print — remind me".
+2. Keep the app open: after 5 minutes the notice shows and the app goes on as normal.
+3. Start one again, then "Not printing any more — stop the reminder": no notice comes.

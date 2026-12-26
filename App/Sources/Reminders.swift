@@ -11,6 +11,9 @@ final class Reminders: NSObject, ObservableObject, UNUserNotificationCenterDeleg
     enum Allowed { case unknown, yes, no }
     /// Whether this device may show notices.
     @Published private(set) var allowed: Allowed = .unknown
+    /// The notices the system did not take, by notice id, in plain words.
+    @Published private var problems: [String: String] = [:]
+    func problem(for thing: Thing) -> String? { problems[Reminders.prefix + thing.id] }
     private let testRun = Store.isDemo || Store.isUITesting
     private static let prefix = "print-done-"
     private var wanted: [String: (title: String, at: Date)] = [:]
@@ -66,6 +69,12 @@ final class Reminders: NSObject, ObservableObject, UNUserNotificationCenterDeleg
         }
     }
 
+    /// Taking notices away WAITS for the system's notification service: never on the screen's thread.
+    private static let line = DispatchQueue(label: "com.schabbauer.AMSPrintShop.notices", qos: .utility)
+    private func offScreen(_ work: @escaping @Sendable () -> Void) async {
+        await withCheckedContinuation { done in Reminders.line.async { work(); done.resume() } }
+    }
+
     private func apply(_ want: [String: (title: String, at: Date)]) async {
         let center = UNUserNotificationCenter.current()
         await refresh()
@@ -77,7 +86,10 @@ final class Reminders: NSObject, ObservableObject, UNUserNotificationCenterDeleg
             if let w = want[r.identifier], allowed == .yes, let at, abs(at.timeIntervalSince(w.at)) < 1, r.content.title == Reminders.title(w.title) { keep.insert(r.identifier) }
             else { drop.append(r.identifier) }
         }
-        if !drop.isEmpty { center.removePendingNotificationRequests(withIdentifiers: drop) }
+        // A notice whose time or name changed is only replaced below (same id), never taken away first.
+        let gone = drop.filter { id in allowed != .yes || (want[id]?.at.timeIntervalSinceNow ?? 0) <= 1 }
+        if !gone.isEmpty { await offScreen { center.removePendingNotificationRequests(withIdentifiers: gone) } }
+        var failed: [String: String] = [:]
         for (id, w) in want where allowed == .yes && !keep.contains(id) {
             let wait = w.at.timeIntervalSinceNow
             guard wait > 1 else { continue }
@@ -86,19 +98,24 @@ final class Reminders: NSObject, ObservableObject, UNUserNotificationCenterDeleg
             c.body = "Take a photo and note how it went."
             c.sound = .default
             c.userInfo = ["at": w.at.timeIntervalSince1970]
-            try? await center.add(UNNotificationRequest(identifier: id, content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
+            do { try await center.add(UNNotificationRequest(identifier: id, content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false))) }
+            catch { failed[id] = "The notice could not be set on this \(Device.word): \(error.localizedDescription)" }
         }
+        if problems != failed { problems = failed }
         guard clearShown else { return }
         let still = printing
         let shown = await center.deliveredNotifications().map(\.request.identifier).filter { $0.hasPrefix(Reminders.prefix) && !still.contains($0) }
-        if !shown.isEmpty { center.removeDeliveredNotifications(withIdentifiers: shown) }
+        if !shown.isEmpty { await offScreen { center.removeDeliveredNotifications(withIdentifiers: shown) } }
     }
 
     private static func title(_ name: String) -> String { "\(name) should be finished" }
 
     /// The app is in front: the notice still shows.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+    /// 🚨 Keep the form WITH a completion handler, answered on the screen's thread: the `async` form may answer from
+    /// another thread, and iOS stops the app for that.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        DispatchQueue.main.async { completionHandler([.banner, .list, .sound]) }
     }
 }
 
