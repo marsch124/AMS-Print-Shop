@@ -23,13 +23,16 @@ struct PrintSheet: View {
     @State private var picked: PhotosPickerItem?
     @State private var camera = false
     @State private var photoProblem = false
+    @State private var closed = false
+    private let startDay: Date
 
     init(draft: PrintDraft, onSaved: @escaping (PrintRecord) -> Void) {
         self.draft = draft
         self.onSaved = onSaved
         let p = draft.print
         _p = State(initialValue: p)
-        _day = State(initialValue: Day.date(p.day) ?? Date())
+        startDay = Day.date(p.day) ?? Date()
+        _day = State(initialValue: startDay)
         _layer = State(initialValue: p.layerHeight.map { String(format: "%.2f", $0) } ?? "")
         _hours = State(initialValue: p.seconds.map { $0 / 3600 }.flatMap { $0 > 0 ? String($0) : nil } ?? "")
         _minutes = State(initialValue: p.seconds.map { String(Int((Double($0 % 3600) / 60).rounded())) } ?? "")
@@ -74,7 +77,7 @@ struct PrintSheet: View {
                         Label("What worked", systemImage: "slider.horizontal.3").font(.headline).foregroundStyle(Theme.ink(Theme.worked, scheme))
                         FieldRow(symbol: "circle.circle.fill", colour: Theme.spools, title: "Spool") {
                             Picker("Spool", selection: $p.spoolID) {
-                                Text(p.spoolText.isEmpty ? "Not picked" : "\(p.spoolText) (from the file)").tag(String?.none)
+                                Text(p.spoolText.isEmpty ? "Not picked" : (draft.isNew ? "\(p.spoolText) (from the file)" : p.spoolText)).tag(String?.none)
                                 ForEach(spools) { s in Text(spoolLine(s)).tag(String?.some(s.id)) }
                             }
                             .labelsHidden().accessibilityIdentifier("print-spool")
@@ -110,7 +113,7 @@ struct PrintSheet: View {
                                 .accessibilityIdentifier("print-minutes")
                             Text("min").foregroundStyle(.secondary)
                         }
-                        FieldRow(symbol: "scalemass.fill", colour: Theme.wrong, title: "Used") {
+                        FieldRow(symbol: "scalemass.fill", colour: Theme.printed, title: "Used") {
                             TextField("0", text: $grams).multilineTextAlignment(.trailing).textFieldStyle(.plain).numberPad(decimal: true)
                                 .frame(maxWidth: 80).accessibilityIdentifier("print-grams")
                             Text("g").foregroundStyle(.secondary)
@@ -139,7 +142,7 @@ struct PrintSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { cancel() }.accessibilityIdentifier("print-cancel") }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }.fontWeight(.semibold).disabled(!nameOK).accessibilityIdentifier("print-save")
+                    Button("Save") { save() }.fontWeight(.semibold).buttonStyle(.borderedProminent).tint(Theme.printed).disabled(!nameOK).accessibilityIdentifier("print-save")
                 }
             }
             .screenID("print-sheet")
@@ -162,6 +165,7 @@ struct PrintSheet: View {
             Text("Pick another photo, or try again.")
         }
         .interactiveDismissDisabled()
+        .onAppear { if store.data.spool(p.spoolID) == nil { p.spoolID = nil } }
     }
 
     private func spoolLine(_ s: Spool) -> String {
@@ -231,7 +235,7 @@ struct PrintSheet: View {
                     PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { Label("From Photos", systemImage: "photo.on.rectangle") }
                         .buttonStyle(TintButtonStyle(colour: Theme.printed)).accessibilityIdentifier("print-photo-pick")
                     if p.photo != nil {
-                        Button { p.photo = nil } label: { Label("Remove", systemImage: "xmark") }
+                        Button { p.photo = nil } label: { Label("Remove", systemImage: "trash") }
                             .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("print-photo-remove")
                     }
                 }
@@ -241,6 +245,8 @@ struct PrintSheet: View {
 
     private func setPhoto(_ data: Data?) {
         guard let data, let name = store.photos.keepPhoto(data) else { photoProblem = true; return }
+        // A photo that finished loading after Cancel is not kept.
+        if closed { store.photos.discard(name); return }
         made.append(name)
         p.photo = name
     }
@@ -249,6 +255,7 @@ struct PrintSheet: View {
 
     /// Photo and picture files made on this page go again; the print is as it was.
     private func cancel() {
+        closed = true
         for name in made { store.photos.discard(name) }
         dismiss()
     }
@@ -262,11 +269,15 @@ struct PrintSheet: View {
         out.profile = p.profile.trimmingCharacters(in: .whitespaces)
         out.wrongFirst = p.wrongFirst.trimmingCharacters(in: .whitespacesAndNewlines)
         out.link = p.link.trimmingCharacters(in: .whitespaces)
-        out.day = Day.text(day)
+        // A day this version could not read stays as it was, unless another one was picked.
+        out.day = (!draft.isNew && Day.date(p.day) == nil && day == startDay) ? p.day : Day.text(day)
         out.layerHeight = typedNumber(layer).flatMap { $0 > 0 && $0 < 2 ? $0 : nil }
         let h = Int(hours.trimmingCharacters(in: .whitespaces)) ?? 0, m = Int(minutes.trimmingCharacters(in: .whitespaces)) ?? 0
         let seconds = max(0, min(h, 999)) * 3600 + max(0, min(m, 599)) * 60
-        out.seconds = seconds > 0 ? seconds : nil
+        // Untouched fields keep the exact time (the page shows whole minutes).
+        let before = p.seconds
+        let untouched = before != nil && hours == (before.map { $0 / 3600 }.flatMap { $0 > 0 ? String($0) : nil } ?? "") && minutes == (before.map { String(Int((Double($0 % 3600) / 60).rounded())) } ?? "")
+        out.seconds = untouched ? before : (seconds > 0 ? seconds : nil)
         out.grams = typedNumber(grams).flatMap { $0 > 0 && $0 < 100_000 ? $0 : nil }
         // The spool's words are kept with the print, so it still says them after the spool is removed.
         if let s = store.data.spool(out.spoolID) { out.spoolText = s.title } else { out.spoolID = nil }

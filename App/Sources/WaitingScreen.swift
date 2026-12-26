@@ -151,7 +151,7 @@ struct ThingSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.accessibilityIdentifier("thing-cancel") }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { if save() { dismiss() } }.fontWeight(.semibold).disabled(!nameOK).accessibilityIdentifier("thing-save")
+                    Button("Save") { if save() { dismiss() } }.fontWeight(.semibold).buttonStyle(.borderedProminent).tint(Theme.waiting).disabled(!nameOK).accessibilityIdentifier("thing-save")
                 }
             }
             .screenID("thing-sheet")
@@ -159,6 +159,7 @@ struct ThingSheet: View {
         .tint(Theme.waiting)
         .notSavedAlert()
         .macSheet(width: 500, height: 640)
+        .interactiveDismissDisabled()
         .onAppear { if isNew { nameFocus = true } }
         .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result { pickedFile = url; thing.fileName = url.lastPathComponent }

@@ -163,7 +163,7 @@ struct SpoolSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.accessibilityIdentifier("spool-cancel") }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }.fontWeight(.semibold).disabled(!ok).accessibilityIdentifier("spool-save")
+                    Button("Save") { save() }.fontWeight(.semibold).buttonStyle(.borderedProminent).tint(Theme.spools).disabled(!ok).accessibilityIdentifier("spool-save")
                 }
             }
             .screenID("spool-sheet")
@@ -171,6 +171,7 @@ struct SpoolSheet: View {
         .tint(Theme.spools)
         .notSavedAlert()
         .macSheet(width: 500, height: 700)
+        .interactiveDismissDisabled()
         .confirmationDialog("Remove \(spool.title.isEmpty ? "this spool" : spool.title)?", isPresented: $removing, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { if store.removeSpool(spool.id) { dismiss() } }
             Button("Cancel", role: .cancel) {}

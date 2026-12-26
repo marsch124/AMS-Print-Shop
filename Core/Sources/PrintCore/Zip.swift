@@ -35,14 +35,14 @@ public struct ZipFile {
             // A very large file: the real figures are in the 64-bit end record, found through its locator.
             guard end >= 20, u32(end - 20) == 0x0706_4b50 else { throw Problem.notAZip }
             let at = u64(end - 20 + 8)
-            guard at >= 0, at + 56 <= n, u32(at) == 0x0606_4b50 else { throw Problem.notAZip }
+            guard at >= 0, at <= n - 56, u32(at) == 0x0606_4b50 else { throw Problem.notAZip }
             count = u64(at + 32); dirOffset = u64(at + 48)
             guard count >= 0, dirOffset >= 0 else { throw Problem.notAZip }
         }
         var list: [Entry] = []
         var p = dirOffset
         for _ in 0..<count {
-            guard p >= 0, p + 46 <= n, u32(p) == 0x0201_4b50 else { throw Problem.notAZip }
+            guard p >= 0, p <= n - 46, u32(p) == 0x0201_4b50 else { throw Problem.notAZip }
             let nameLen = u16(p + 28), extraLen = u16(p + 30), commentLen = u16(p + 32)
             guard p + 46 + nameLen + extraLen + commentLen <= n else { throw Problem.notAZip }
             let nameBytes = data.subdata(in: data.startIndex + p + 46 ..< data.startIndex + p + 46 + nameLen)

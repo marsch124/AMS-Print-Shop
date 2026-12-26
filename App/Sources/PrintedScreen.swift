@@ -80,7 +80,7 @@ struct PrintScreen: View {
                         FactRow(symbol: "doc.text.fill", colour: Theme.worked, title: "Profile", value: p.profile, id: "print-fact-profile")
                     }
                     FactRow(symbol: "clock.fill", colour: Theme.printed, title: "Time", value: p.seconds.map { Words.time(seconds: $0) } ?? "Not noted", id: "print-fact-time")
-                    FactRow(symbol: "scalemass.fill", colour: Theme.wrong, title: "Used", value: p.grams.map(Words.grams) ?? "Not noted", id: "print-fact-grams")
+                    FactRow(symbol: "scalemass.fill", colour: Theme.printed, title: "Used", value: p.grams.map(Words.grams) ?? "Not noted", id: "print-fact-grams")
                 }
             }
             if !p.wrongFirst.isEmpty {

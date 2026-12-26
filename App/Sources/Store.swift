@@ -730,6 +730,8 @@ final class Store: ObservableObject {
     /// "Print it again": the print goes back on the waiting list as a new thing, at the end. Nil when refused.
     @discardableResult
     func printAgain(_ print: PrintRecord) -> Thing? {
+        // Pressed twice: the one already waiting is enough.
+        if let there = data.liveThings.first(where: { $0.name == print.name && $0.fileName == print.fileName && $0.forWhom == print.forWhom }) { return there }
         let thing = Thing(name: print.name, forWhom: print.forWhom, source: .idea, link: print.link, fileName: print.fileName, note: "Printed before on \(niceDay(print.day)).")
         return saveThing(thing) ? data.thing(thing.id) : nil
     }

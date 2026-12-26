@@ -87,12 +87,19 @@ final class PhotoShelf: @unchecked Sendable {
             try? fm.createDirectory(at: shared, withIntermediateDirectories: true)
             for name in names {
                 let from = local.appendingPathComponent(name), to = shared.appendingPathComponent(name)
-                guard fm.fileExists(atPath: from.path), !fm.fileExists(atPath: to.path),
+                guard fm.fileExists(atPath: from.path),
                       !fm.fileExists(atPath: shared.appendingPathComponent("." + name + ".icloud").path) else { continue }
+                // Already there in full is left alone; a copy cut off half-way (the app was closed) is made again.
+                let size: (URL) -> Int = { ((try? fm.attributesOfItem(atPath: $0.path))?[.size] as? NSNumber)?.intValue ?? -1 }
+                if fm.fileExists(atPath: to.path), size(to) >= size(from) { continue }
                 var problem: NSError?
                 NSFileCoordinator().coordinate(writingItemAt: to, options: .forReplacing, error: &problem) { url in
-                    guard !fm.fileExists(atPath: url.path) else { return }
-                    try? fm.copyItem(at: from, to: url)
+                    // Copied under another name first, then moved: no device ever sees half a photo.
+                    let part = url.deletingLastPathComponent().appendingPathComponent("part-" + name)
+                    try? fm.removeItem(at: part)
+                    guard (try? fm.copyItem(at: from, to: part)) != nil else { return }
+                    if fm.fileExists(atPath: url.path) { try? fm.removeItem(at: url) }
+                    try? fm.moveItem(at: part, to: url)
                 }
             }
         }
@@ -177,6 +184,7 @@ struct ShelfPicture: View {
     @Environment(\.colorScheme) private var scheme
     @State private var image: PlatformImage?
     @State private var shownName: String?
+    @State private var gaveUp = false
 
     private var isPlate: Bool { name?.hasPrefix("plate-") == true }
 
@@ -191,7 +199,7 @@ struct ShelfPicture: View {
                 }
             } else {
                 Theme.wash(colour, scheme)
-                Image(systemName: name == nil ? symbol : "icloud.and.arrow.down")
+                Image(systemName: name == nil || gaveUp ? symbol : "icloud.and.arrow.down")
                     .font(.system(size: 26, weight: .semibold)).foregroundStyle(Theme.ink(colour, scheme).opacity(0.7))
             }
         }
@@ -202,6 +210,7 @@ struct ShelfPicture: View {
     private func load() async {
         guard let name else { image = nil; shownName = nil; return }
         if shownName == name, image != nil { return }
+        gaveUp = false
         // Asked a few times: a photo from another device takes iCloud a moment.
         for wait in [0, 2, 4, 8, 16] {
             if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000_000) }
@@ -211,6 +220,8 @@ struct ShelfPicture: View {
                 return
             }
         }
+        // Not there after half a minute: the plain mark again, until the shared file is read the next time.
+        if !Task.isCancelled { gaveUp = true }
     }
 }
 

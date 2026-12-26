@@ -71,9 +71,9 @@ A `.3mf` from Bambu Studio is a zip. The app has its own small zip reader (`Core
 - Checked against real project files written by Bambu Studio 1.9: layer height, supports, profile, material, colour and picture are read. Such a project file holds only the header of `slice_info.config` — **no time and no grams**; the page says so and he types them.
 - A sliced file (File › Export › Export plate sliced file, `.gcode.3mf`) is expected to hold time and grams per plate. The format is taken from descriptions and built into the tests; **not yet checked against a real sliced file**.
 - With several sliced plates he picks the plate; time, grams, supports and picture follow it.
-- What is no zip, a zip that is no print file, or a file cut off in the middle is refused with a plain alert; nothing is saved. Files over 500 MB are refused.
+- What is no zip, a zip that is no print file, or a file cut off in the middle is refused with a plain alert; nothing is saved. Files over 200 MB and empty files are refused, each with its own words. "Stop" under "Reading the file …" gives a read up (a file iCloud never delivers).
 - The file is read off the screen's thread, with a "Reading the file …" mark. It is never changed and not kept.
-- Ways in: "Add a print from its file" (file picker), a file dropped on the Mac window, and "Open with" from Files or the Finder.
+- Ways in: "Add a print from its file" (file picker), a file dropped on the Mac window, and "Open with" from Files or the Finder (not yet tried on a real device; on a Mac with Bambu Studio the app may not be offered there). A file that arrives while a page with Save is open is not taken.
 
 ## 6. Photos
 
@@ -99,6 +99,7 @@ Orange tray = waiting · violet spool = spools · green seal = printed · green 
 
 - A print needs a file; there is no "add by hand".
 - Only Bambu Studio's `.3mf` is read (no plain `.gcode`, no other slicer's files).
+- "Print it again" pressed twice makes one waiting thing, not two.
 - One photo per print. A photo that is replaced, or whose print is removed, stays as a file in the Photos folder (never deleted, so "Put back" can still show it).
 - The way back to a thing's file is kept only on the Mac it was picked on; other devices show the file's name.
 - A thing removed on one device and changed later on another comes back (the newest change wins).

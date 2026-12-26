@@ -13,6 +13,8 @@ struct PrintShopApp: App {
                 .environmentObject(store).environmentObject(nav).environmentObject(intake)
                 .modifier(TestLook())
                 #if os(macOS)
+                // A file opened with the app goes to the window that is there, never to a second one.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .frame(minWidth: 420, minHeight: 560)
                 #endif
         }

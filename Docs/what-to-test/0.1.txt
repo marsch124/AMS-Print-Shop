@@ -1,0 +1,12 @@
+AMS Print Shop 0.1 — the first version.
+
+Try this on the iPhone or iPad:
+1. The first page shows three parts: Waiting, Spools, Printed. Your 8 prints and 5 spools from before are there.
+2. Spools: tap Full, Half, Low or Empty on each spool, and tap its name to set where it is (Box 1 to 4, or Shelf).
+3. Waiting: "Add a thing" — a name is enough. Add two or three, then hold a row and drag it to another place.
+4. Printed: "Add a print from its file" and pick a .3mf file from Files. Check the name, layer height and supports. Add a photo with "Take a photo".
+5. Open a print: "What worked" and "What went wrong first". Try "Print it again".
+
+Good to know:
+- A normal project file has no time and no grams: type them. A sliced file (Bambu Studio: File, Export, Export plate sliced file) should bring them. I could not try a sliced file — please tell me if time and grams come in.
+- A photo taken on another device can take a moment to show.

@@ -26,6 +26,8 @@ final class Intake: ObservableObject {
     @Published private(set) var reading = false
     /// The thing on the waiting list the next file belongs to.
     private var forThing: Thing?
+    /// Which read is the current one: a read that was given up, or is late, changes nothing.
+    private var turn = 0
 
     /// Every type the system knows for ".3mf" (Bambu Studio brings its own on the Mac), and a plain zip.
     static var fileTypes: [UTType] {
@@ -37,20 +39,31 @@ final class Intake: ObservableObject {
 
     func pick(for thing: Thing? = nil) {
         forThing = thing
-        picking = true
+        // Off and on again: a picker that could not open before must not block this one.
+        picking = false
+        DispatchQueue.main.async { self.picking = true }
     }
+    /// The picker was closed without a file: the waiting thing it was for is forgotten.
+    func pickCancelled() { forThing = nil }
+    /// "Stop" under "Reading the file …": a file that iCloud never delivers must not block the app.
+    func stopReading() { turn += 1; reading = false }
 
     /// A file arrived. `thing`: the waiting thing it belongs to (nil = the one "I printed it" was pressed on, if any).
-    func take(_ url: URL, store: Store) {
-        guard !reading else { return }
-        guard !store.refusesChanges() else { return }
-        let thing = forThing
+    func take(_ url: URL, store: Store, fromPicker: Bool = false) {
+        // Only a file from the picker belongs to the thing "I printed it" was pressed on.
+        let thing = fromPicker ? forThing : nil
         forThing = nil
+        guard !reading, draft == nil, store.sheetsOpen == 0 else { return }
+        guard !store.refusesChanges() else { return }
         reading = true
+        turn += 1
+        let mine = turn
         let name = url.lastPathComponent
-        Task.detached(priority: .userInitiated) {
+        // A queue of its own: a read that hangs must not hold up the app's other work.
+        DispatchQueue.global(qos: .userInitiated).async {
             let result = Intake.read(url)
-            await MainActor.run {
+            Task { @MainActor in
+                guard mine == self.turn else { return }
                 self.reading = false
                 switch result {
                 case .failure(let why): self.problem = why.text(name)
@@ -61,11 +74,12 @@ final class Intake: ObservableObject {
     }
 
     enum Why: Error {
-        case unreadable, tooLarge, notAPrintFile
+        case unreadable, empty, tooLarge, notAPrintFile
         func text(_ name: String) -> String {
             switch self {
             case .unreadable: "\"\(name)\" could not be opened. If it is in iCloud Drive, wait until it has downloaded and try again."
-            case .tooLarge: "\"\(name)\" is too large to read (over 500 MB)."
+            case .empty: "\"\(name)\" is empty."
+            case .tooLarge: "\"\(name)\" is too large to read (over 200 MB)."
             case .notAPrintFile: "\"\(name)\" is not a print file from Bambu Studio. Pick a file that ends in .3mf."
             }
         }
@@ -75,20 +89,24 @@ final class Intake: ObservableObject {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         var data: Data?
+        var tooLarge = false
         var problem: NSError?
         NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &problem) { u in
             let size = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-            guard size <= 500_000_000 else { data = Data(); return }
+            guard size <= 200_000_000 else { tooLarge = true; return }
             // Read whole (not mapped): the file may be moved or removed while the page is still open.
             data = try? Data(contentsOf: u)
         }
+        if tooLarge { return .failure(.tooLarge) }
         guard let data else { return .failure(.unreadable) }
-        guard !data.isEmpty else { return .failure(.tooLarge) }
+        guard !data.isEmpty else { return .failure(.empty) }
         guard let file = try? PrintFile.read(data, fileName: url.lastPathComponent) else { return .failure(.notAPrintFile) }
         return .success((file, data))
     }
 
     private func open(_ file: PrintFile, data: Data, thing: Thing?, store: Store) {
+        // A page with Save opened meanwhile ("Change"): it keeps what was typed; the file is not taken.
+        guard draft == nil, store.sheetsOpen == 0 else { return }
         let plate = file.plates.first
         var p = PrintRecord(name: thing?.name ?? file.name)
         p.forWhom = thing?.forWhom ?? ""
@@ -135,13 +153,13 @@ struct IntakeViews: ViewModifier {
     @EnvironmentObject private var nav: Nav
     func body(content: Content) -> some View {
         content
-            .fileImporter(isPresented: $intake.picking, allowedContentTypes: Intake.fileTypes) { result in
-                if case .success(let url) = result { intake.take(url, store: store) }
-            }
+            .fileImporter(isPresented: $intake.picking, allowedContentTypes: Intake.fileTypes, allowsMultipleSelection: false) { result in
+                if case .success(let urls) = result, let url = urls.first { intake.take(url, store: store, fromPicker: true) } else { intake.pickCancelled() }
+            } onCancellation: { intake.pickCancelled() }
             .sheet(item: $intake.draft) { draft in
                 PrintSheet(draft: draft) { saved in nav.path = [.printed, .print(saved.id)] }
             }
-            .alert("Not a print file", isPresented: Binding(get: { intake.problem != nil }, set: { if !$0 { intake.problem = nil } })) {
+            .alert("The file was not added", isPresented: Binding(get: { intake.problem != nil }, set: { if !$0 { intake.problem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(intake.problem ?? "") }
             .onOpenURL { url in if url.isFileURL { intake.take(url, store: store) } }
@@ -152,7 +170,11 @@ struct IntakeViews: ViewModifier {
             }
             .overlay {
                 if intake.reading {
-                    ProgressView("Reading the file …").padding(16)
+                    VStack(spacing: 10) {
+                        ProgressView("Reading the file …")
+                        Button("Stop") { intake.stopReading() }.buttonStyle(.bordered).accessibilityIdentifier("intake-stop")
+                    }
+                    .padding(16)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
                         .accessibilityIdentifier("intake-reading")
                 }

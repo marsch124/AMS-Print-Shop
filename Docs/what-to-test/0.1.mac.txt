@@ -1,0 +1,11 @@
+AMS Print Shop 0.1 — the first version, on the Mac.
+
+Try this:
+1. The window shows Waiting, Spools and Printed side by side.
+2. After a print: drop its .3mf file from Bambu Studio on the window, or use "Add a print from its file". Check what came in, then Save.
+3. A thing on the waiting list: "Pick the file" remembers the model's file; "Show in Finder" finds it again.
+4. Escape closes a page without saving.
+
+Good to know:
+- A sliced file (File, Export, Export plate sliced file) should bring the time and the grams. I could not try one — please tell me if they come in.
+- A new app can show an empty dark tile in TestFlight: quit TestFlight and open it again.
