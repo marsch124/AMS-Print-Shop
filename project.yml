@@ -1,0 +1,116 @@
+# XcodeGen spec — run `xcodegen generate`, then open AMSPrintShop.xcodeproj (the .xcodeproj is not in git).
+# ONE app for iPhone, iPad and Mac. The rules live in Core/ (PrintCore, tested with `swift test --package-path Core`),
+# the screens in App/. 🚨 Nothing real ever goes in this repository: invented spools, things and prints only.
+name: AMSPrintShop
+options:
+  bundleIdPrefix: com.schabbauer
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: D24ENP83QQ
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    # The version lives here only; the Info.plist reads it from these two.
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  PrintCore:
+    path: Core
+targets:
+  AMSPrintShop:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+    dependencies:
+      - package: PrintCore
+    entitlements:
+      path: App/Config/App.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.schabbauer.AMSPrintShop]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.schabbauer.AMSPrintShop]
+        com.apple.developer.icloud-services: [CloudDocuments]
+    settings:
+      base:
+        # The Mac file reads "AMS Print Shop.app"; module and executable keep the joined name.
+        PRODUCT_NAME: "AMS Print Shop"
+        ICON_NAME: "AMS Print Shop"
+        "ICON_NAME[sdk=iphone*]": "Print Shop"
+        PRODUCT_MODULE_NAME: AMSPrintShop
+        EXECUTABLE_NAME: AMSPrintShop
+        # The owner's app identity in App Store Connect — never change it.
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSPrintShop
+        # iPhone AND iPad. iPad means all four orientations (upload error 90474).
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_FILE: App/Config/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Config/App-macOS.entitlements
+    info:
+      path: App/Config/Info.plist
+      properties:
+        # The name under the icon, with a space between each word (his words, 25 Dec 2026).
+        # The whole name is too long for an iPhone icon: the iPhone then drops the spaces and cuts it
+        # ("AMSPrintSh…"), so iPhone and iPad show "Print Shop"; the Mac shows the whole name.
+        CFBundleDisplayName: $(ICON_NAME)
+        CFBundleName: AMS Print Shop
+        CFBundleDevelopmentRegion: en
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconName: AppIcon
+        # The app's folder shows in iCloud Drive and in Files as "AMS Print Shop" (shop.json, the safety
+        # copies, and the place for a "Bring in.json").
+        NSUbiquitousContainers:
+          iCloud.com.schabbauer.AMSPrintShop:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: AMS Print Shop
+            NSUbiquitousContainerSupportedFolderLevels: Any
+        # A Mac category — a wrong one makes the Mac TestFlight install fail.
+        LSApplicationCategoryType: public.app-category.utilities
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Take a photo of a finished print.
+        # A print file from Bambu Studio (.3mf) can be opened with the app from Files and the Finder.
+        LSSupportsOpeningDocumentsInPlace: true
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.schabbauer.AMSPrintShop.3mf
+            UTTypeDescription: 3D print file
+            UTTypeConformsTo: [public.data, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [3mf]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: 3D print file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.schabbauer.AMSPrintShop.3mf]
+        UIApplicationSupportsIndirectInputEvents: true
+        UIFileSharingEnabled: false
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  AMSPrintShopUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: UITests
+    dependencies:
+      - target: AMSPrintShop
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSPrintShopUITests
+        TEST_TARGET_NAME: AMSPrintShop
+schemes:
+  AMSPrintShop:
+    build:
+      targets:
+        AMSPrintShop: all
+    test:
+      targets:
+        - AMSPrintShopUITests

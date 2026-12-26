@@ -1,0 +1,13 @@
+*.xcodeproj/
+build/
+.build/
+Core/.build/
+DerivedData/
+.DS_Store
+xcuserdata/
+build-*/
+# His real prints and spools never come here: the "Bring in" file lives outside this repository.
+Bring in*.json
+Brought in*.json
+shop.json
+shop-local.json
