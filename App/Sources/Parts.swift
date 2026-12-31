@@ -104,7 +104,7 @@ struct WhomPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             FieldRow(symbol: "person.fill", colour: Theme.who, title: "For whom") {
-                TextField("A name", text: $name).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                TextField("A name", text: $name).textFieldStyle(.seen)
                     .accessibilityIdentifier("\(idPrefix)-whom")
             }
             if !people.isEmpty {

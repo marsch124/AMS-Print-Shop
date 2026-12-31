@@ -155,3 +155,7 @@ Orange tray = waiting · violet spool = spools · green seal = printed · green 
 - A notice whose time or name changed is replaced under its own id, not removed first. Only notices no longer wanted are removed.
 - A notice the system does not take: `Reminders.problem(for:)`, kept per thing; shown under that thing's time in the lists (`row-notice-problem`) and on its page (`thing-notice-problem`) instead of "A notice comes when it should be finished."
 - `willPresent` has the completion-handler form, answered on the main thread. A tap on a notice only opens the app, as before.
+
+## 13. Boxes round every field (0.2.2)
+
+Every TextField uses one style, `SeenFieldStyle` (`App/Sources/SeenBox.swift`): a filled box with a thin frame, 7 point corners, the same on iPhone, iPad and Mac, day and night. The name stands left of the box (in the rows with a symbol), typing starts at the left edge. Empty boxes show what to enter.

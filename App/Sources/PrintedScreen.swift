@@ -49,7 +49,7 @@ struct PrintedScreen: View {
             VStack(alignment: .leading, spacing: Theme.gap) {
                 HStack(spacing: 8) {
                     IconBadge(symbol: "magnifyingglass", colour: Theme.printed, size: 34)
-                    TextField("Name, material, person, problem", text: $search.text).textFieldStyle(.plain).autocorrectionDisabled()
+                    TextField("Name, material, person, problem", text: $search.text).textFieldStyle(.seen).autocorrectionDisabled()
                         .accessibilityIdentifier("printed-search")
                 }
                 ViewThatFits(in: .horizontal) {

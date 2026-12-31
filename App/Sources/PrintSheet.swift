@@ -56,7 +56,7 @@ struct PrintSheet: View {
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         FieldRow(symbol: "textformat", colour: Theme.printed, title: "Name") {
-                            TextField("What it is", text: $p.name).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                            TextField("What it is", text: $p.name).textFieldStyle(.seen)
                                 .accessibilityIdentifier("print-name")
                         }
                         Divider()
@@ -83,7 +83,7 @@ struct PrintSheet: View {
                             .labelsHidden().accessibilityIdentifier("print-spool")
                         }
                         FieldRow(symbol: "square.stack.3d.up.fill", colour: Theme.worked, title: "Layer") {
-                            TextField("0.20", text: $layer).multilineTextAlignment(.trailing).textFieldStyle(.plain).numberPad(decimal: true)
+                            TextField("0.20", text: $layer).textFieldStyle(.seen).numberPad(decimal: true)
                                 .frame(maxWidth: 80).accessibilityIdentifier("print-layer")
                             Text("mm").foregroundStyle(.secondary)
                         }
@@ -98,23 +98,23 @@ struct PrintSheet: View {
                             }
                         }
                         FieldRow(symbol: "arrow.down.to.line", colour: Theme.waiting, title: "Side down") {
-                            TextField("Which side lay on the plate", text: $p.sideDown).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                            TextField("e.g. the flat back", text: $p.sideDown).textFieldStyle(.seen)
                                 .accessibilityIdentifier("print-side")
                         }
                         FieldRow(symbol: "doc.text.fill", colour: Theme.worked, title: "Profile") {
-                            TextField("The profile's name", text: $p.profile).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                            TextField("e.g. 0.20 Standard", text: $p.profile).textFieldStyle(.seen)
                                 .accessibilityIdentifier("print-profile")
                         }
                         FieldRow(symbol: "clock.fill", colour: Theme.printed, title: "Time") {
-                            TextField("0", text: $hours).multilineTextAlignment(.trailing).textFieldStyle(.plain).numberPad().frame(maxWidth: 44)
+                            TextField("0", text: $hours).textFieldStyle(.seen).numberPad().frame(maxWidth: 56)
                                 .accessibilityIdentifier("print-hours")
                             Text("h").foregroundStyle(.secondary)
-                            TextField("0", text: $minutes).multilineTextAlignment(.trailing).textFieldStyle(.plain).numberPad().frame(maxWidth: 44)
+                            TextField("0", text: $minutes).textFieldStyle(.seen).numberPad().frame(maxWidth: 56)
                                 .accessibilityIdentifier("print-minutes")
                             Text("min").foregroundStyle(.secondary)
                         }
                         FieldRow(symbol: "scalemass.fill", colour: Theme.printed, title: "Used") {
-                            TextField("0", text: $grams).multilineTextAlignment(.trailing).textFieldStyle(.plain).numberPad(decimal: true)
+                            TextField("0", text: $grams).textFieldStyle(.seen).numberPad(decimal: true)
                                 .frame(maxWidth: 80).accessibilityIdentifier("print-grams")
                             Text("g").foregroundStyle(.secondary)
                         }
@@ -124,12 +124,12 @@ struct PrintSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("What went wrong first", systemImage: "exclamationmark.bubble.fill").font(.headline).foregroundStyle(Theme.ink(Theme.wrong, scheme))
                         TextField("What failed before it worked — leave empty if nothing did", text: $p.wrongFirst, axis: .vertical)
-                            .lineLimit(2...6).textFieldStyle(.plain).accessibilityIdentifier("print-wrong")
+                            .lineLimit(2...6).textFieldStyle(.seen).accessibilityIdentifier("print-wrong")
                     }
                 }
                 Card {
                     FieldRow(symbol: "link", colour: Theme.worked, title: "Link") {
-                        TextField("Web address of the model", text: $p.link).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                        TextField("Web address", text: $p.link).textFieldStyle(.seen)
                             #if os(iOS)
                             .keyboardType(.URL).textInputAutocapitalization(.never)
                             #endif

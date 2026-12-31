@@ -92,11 +92,11 @@ struct SpoolSheet: View {
                             }
                         }
                         FieldRow(symbol: "cube.fill", colour: Theme.spools, title: "Material") {
-                            TextField("PLA", text: $spool.material).multilineTextAlignment(.trailing).textFieldStyle(.plain).autocorrectionDisabled()
+                            TextField("e.g. PLA", text: $spool.material).textFieldStyle(.seen).autocorrectionDisabled()
                                 .accessibilityIdentifier("spool-material")
                         }
                         FieldRow(symbol: "tag.fill", colour: Theme.spools, title: "Kind") {
-                            TextField("Basic, Matte, Silk …", text: $spool.line).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                            TextField("Basic, Matte, Silk …", text: $spool.line).textFieldStyle(.seen)
                                 .accessibilityIdentifier("spool-line")
                         }
                     }
@@ -118,7 +118,7 @@ struct SpoolSheet: View {
                             }
                         }
                         FieldRow(symbol: "paintpalette.fill", colour: Theme.spools, title: "Colour's name") {
-                            TextField("Yellow", text: $spool.colourName).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                            TextField("e.g. Yellow", text: $spool.colourName).textFieldStyle(.seen)
                                 .accessibilityIdentifier("spool-colour-name")
                         }
                     }
@@ -143,14 +143,14 @@ struct SpoolSheet: View {
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         FieldRow(symbol: "building.2.fill", colour: Theme.spools, title: "Brand") {
-                            TextField("Who made it", text: $spool.brand).multilineTextAlignment(.trailing).textFieldStyle(.plain).accessibilityIdentifier("spool-brand")
+                            TextField("Who made it", text: $spool.brand).textFieldStyle(.seen).accessibilityIdentifier("spool-brand")
                         }
                         FieldRow(symbol: "cart.fill", colour: Theme.spools, title: "Shop") {
-                            TextField("Where you bought it", text: $spool.shop).multilineTextAlignment(.trailing).textFieldStyle(.plain).accessibilityIdentifier("spool-shop")
+                            TextField("Where bought", text: $spool.shop).textFieldStyle(.seen).accessibilityIdentifier("spool-shop")
                         }
                         Divider()
                         Label("Note", systemImage: "note.text").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink(Theme.spools, scheme))
-                        TextField("Anything to remember", text: $spool.note, axis: .vertical).lineLimit(1...5).textFieldStyle(.plain).accessibilityIdentifier("spool-note")
+                        TextField("Anything to remember", text: $spool.note, axis: .vertical).lineLimit(1...5).textFieldStyle(.seen).accessibilityIdentifier("spool-note")
                     }
                 }
                 if !isNew {

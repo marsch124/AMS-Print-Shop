@@ -1,0 +1,5 @@
+AMS Print Shop 0.2.2 (iPhone or iPad): every field to type in now has a box you can see. Nothing else changed.
+
+1. Waiting: open a thing. Name, For whom, Link and Note each stand in a box; typing starts on the left.
+2. Spools: open a spool. Material, Kind, Colour's name, Brand, Shop and Note are boxes.
+3. Printed: the search word has its own box; open a print and change it: all fields are boxes.

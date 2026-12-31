@@ -87,7 +87,7 @@ struct ThingSheet: View {
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         FieldRow(symbol: "textformat", colour: Theme.waiting, title: "Name") {
-                            TextField("What you want to print", text: $thing.name).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                            TextField("What you want to print", text: $thing.name).textFieldStyle(.seen)
                                 .focused($nameFocus).accessibilityIdentifier("thing-name")
                         }
                         Divider()
@@ -107,7 +107,7 @@ struct ThingSheet: View {
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         FieldRow(symbol: "link", colour: Theme.worked, title: "Link") {
-                            TextField("Web address of the model", text: $thing.link).multilineTextAlignment(.trailing).textFieldStyle(.plain)
+                            TextField("Web address", text: $thing.link).textFieldStyle(.seen)
                                 #if os(iOS)
                                 .keyboardType(.URL).textInputAutocapitalization(.never)
                                 #endif
@@ -140,7 +140,7 @@ struct ThingSheet: View {
                 Card {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("Note", systemImage: "note.text").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink(Theme.waiting, scheme))
-                        TextField("Size, colour, anything to remember", text: $thing.note, axis: .vertical).lineLimit(2...6).textFieldStyle(.plain)
+                        TextField("Size, colour, anything to remember", text: $thing.note, axis: .vertical).lineLimit(2...6).textFieldStyle(.seen)
                             .accessibilityIdentifier("thing-note")
                     }
                 }

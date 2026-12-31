@@ -13,6 +13,11 @@ public struct ChangeEntry: Sendable, Equatable, Identifiable {
 
 public enum ChangeLog {
     public static let entries: [ChangeEntry] = [
+        ChangeEntry(version: "0.2.2", date: "31 Dec 2026", new: [], changed: [], fixed: [
+            "Every field to type in now stands in a box you can see, on iPhone, iPad and Mac, by day and by night: a print, a spool, a waiting thing, \"For whom\" and the search on Printed. Before: on the Mac the fields had no frame at all, so it was hard to see where to type.",
+            "Typing starts at the left edge of the box. Before: the words stood at the right edge of the row.",
+            "Some example words in empty fields are shorter and say what to enter, for example \"e.g. the flat back\" for Side down and \"e.g. PLA\" for Material.",
+        ]),
         ChangeEntry(version: "0.2.1", date: "26 Dec 2026", new: [], changed: [], fixed: [
             "Print-done reminder: a notice that came while the app was open could stop the app. Now it cannot.",
             "Print-done reminder: the app could stand still for a moment while the device was slow to take a notice away. Now the screen never waits for that.",
